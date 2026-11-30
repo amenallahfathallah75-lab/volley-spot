@@ -24,6 +24,17 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
 <link rel="stylesheet" href="vendor/markercluster/MarkerCluster.css" />
 <link rel="stylesheet" href="vendor/markercluster/MarkerCluster.Default.css" />
+<script>
+/* Démarrage : on affiche tout de suite le bon écran (le nouvel accueil, ou directement la carte pour un lien direct)
+   pour éviter de voir l'ancien écran d'accueil pendant le chargement. */
+(function(){ try{
+  var q = new URLSearchParams(location.search), d = document.documentElement;
+  if(q.get('accueil') === '1' || (localStorage.getItem('vs_home_v1') === '1' && q.get('accueil') !== '2')) return;
+  if(q.has('club') || q.has('tournoi') || q.has('tournois') || q.has('jeunes')) d.classList.add('vs-boot-direct');
+  else d.classList.add('vs-boot-home');
+}catch(e){} })();
+</script>
+<style>html.vs-boot-home #landing-screen, html.vs-boot-direct #landing-screen{display:none!important} html.vs-boot-home #home-v2{display:block}</style>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/markercluster/leaflet.markercluster.js"></script>
 <script src="vendor/lucide.min.js"></script>
@@ -5415,8 +5426,8 @@ function renderHome(){
   el.querySelectorAll('[data-home-go]').forEach(b=> b.addEventListener('click', ()=> homeGo(b.dataset.homeGo)));
   refreshIcons();
 }
-function showHome(){ if(!HOME_V2) return; closeSheet(); renderHome(); document.getElementById('home-v2').classList.add('show'); document.getElementById('home-v2').scrollTop = 0; }
-function hideHome(){ const h = document.getElementById('home-v2'); if(h) h.classList.remove('show'); }
+function showHome(){ document.documentElement.classList.remove('vs-boot-home'); if(!HOME_V2) return; closeSheet(); renderHome(); document.getElementById('home-v2').classList.add('show'); document.getElementById('home-v2').scrollTop = 0; }
+function hideHome(){ document.documentElement.classList.remove('vs-boot-home'); const h = document.getElementById('home-v2'); if(h) h.classList.remove('show'); }
 function homeGo(choice){
   hideHome(); hideLandingScreen();
   if(choice === 'tournois'){ openTournaments(); return; }
