@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 'https://volleyspot.fr/'
 DUMP = """window.__VS_DUMP = () => clubs.map(c => ({ id: rawClubId(c), slug: clubSlug(c), name: c.name, city: c.city,
-  postcode: c.postcode, dep: c.dep, depLabel: depLabel(c.dep), gender: c.gender, cats: pouleLabels(c.categories),
+  postcode: c.postcode, dep: c.dep, depLabel: depLabel(c.dep), gender: c.gender, cats: pouleLabels(c.categories), youth: (YOUTH_LEVELS[rawClubId(c)] || []),
   lat: c.latitude, lon: c.longitude, approx: !!c.geo_approx, colors: c.couleurs || '',
   gyms: (c.gymsList || []).map(g => ({ name: g.name, address: g.address, postcode: g.postcode, city: g.city })) }));
 """
@@ -14,7 +14,7 @@ def serve():
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory='/tmp/vs_seo')
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8799), h); threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
 async def dump():
-    shutil.rmtree('/tmp/vs_seo', ignore_errors=True); shutil.copytree(ROOT, '/tmp/vs_seo', ignore=shutil.ignore_patterns('.git', 'club', 'clubs'))
+    shutil.rmtree('/tmp/vs_seo', ignore_errors=True); shutil.copytree(ROOT, '/tmp/vs_seo', ignore=shutil.ignore_patterns('.git', 'club', 'clubs', 'jeunes'))
     p = '/tmp/vs_seo/index.html'; s = open(p, encoding='utf-8').read()
     i = s.rindex('})();\n</script>'); s = s[:i] + DUMP + s[i:]; open(p, 'w', encoding='utf-8').write(s)
     srv = serve()
@@ -51,8 +51,27 @@ def tcity(x):
     out = ' '.join(w(i, t) for i, t in enumerate(x.lower().split()))
     return re.sub(r"\b([DL])'(\w)", lambda m: m.group(1).lower() + "'" + m.group(2).upper(), out).replace('St ', 'St-').replace('Ste ', 'Ste-')
 def dslug(dep): return re.sub(r'[^a-z0-9]+', '-', dep.lower())
+LEV = {'N': 'National', 'C': 'Coupe de France', 'R': 'Régional', 'D': 'Départemental'}
+YEARS = [('M7', 'Baby / M7', '2020 et après'), ('M9', 'M9', '2018-2019'), ('M11', 'M11', '2016-2017'), ('M13', 'M13', '2014-2015'), ('M15', 'M15', '2012-2013'), ('M18', 'M18', '2009-2011'), ('M21', 'M21', '2006-2008')]
+def ypar(code):
+    m = re.match(r'^(M\d+)([FMX])-([NCRD])(4?)$', code)
+    return (m.group(1), m.group(2), LEV[m.group(3)] + (' · 4x4' if m.group(4) else '')) if m else None
+def youth_card(c):
+    T = [t for t in map(ypar, c.get('youth') or []) if t]
+    if not T: return ''
+    cols = ''
+    for g, lbl in (('M', 'Garçons'), ('F', 'Filles'), ('X', 'Mixte')):
+        L = [t for t in T if t[1] == g]
+        if L: cols += f'<p style="margin:8px 0 2px"><b>{lbl}</b></p>' + ''.join(f'<span class="pill">{E(t[0])} · {E(t[2])}</span>' for t in L)
+    return f'<div class="card"><b>Équipes jeunes 2026/2027</b>{cols}<p class="sub" style="margin:8px 0 0;font-size:13px">Équipes engagées en championnat FFVolley. M13 = moins de 13 ans, M15 = moins de 15 ans, M18 = moins de 18 ans.' + (f' <a href="../jeunes/{dslug(c["dep"])}.html">Autres clubs jeunes du département</a>' if c.get('dep') else '') + '</p></div>'
+def youth_summary(c):
+    T = [t for t in map(ypar, c.get('youth') or []) if t]
+    ages = sorted({int(t[0][1:]) for t in T}); gs = {t[1] for t in T}
+    who = 'filles et garçons' if ('X' in gs or {'F', 'M'} <= gs) else ('filles' if gs == {'F'} else 'garçons')
+    rng = f'M{ages[0]}' if len(ages) == 1 else f'M{ages[0]} à M{ages[-1]}'
+    return f'{rng} · {who}'
 def build(data):
-    for d in ('club', 'clubs'): shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True); os.makedirs(os.path.join(ROOT, d))
+    for d in ('club', 'clubs', 'jeunes'): shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True); os.makedirs(os.path.join(ROOT, d))
     urls = []
     bydep = {}
     for c in data:
@@ -67,7 +86,7 @@ def build(data):
         desc = f"{c['name']}, club de volley-ball affilié FFVolley à {c['city']}" + (f" ({c['postcode']})" if c['postcode'] else '') + ". Salles, catégories, contact et itinéraire sur VolleySpot."
         body = f"""<h1>{E(c['name'])}</h1><p class="sub">Club de volley-ball à {E(c['city'])}{(' (' + E(c['postcode']) + ')') if c['postcode'] else ''}{(' · ' + dep_link) if dep_link else ''}</p>
 <div class="card"><b>Catégories et championnats</b><br>{cats}<br><span class="pill">{E(c['gender'])}</span>{('<span class="pill">Couleurs : ' + E(c['colors']) + '</span>') if c['colors'] else ''}</div>
-<div class="card"><b>Où jouer</b>{('<ul>' + gyms + '</ul>') if gyms else '<p>Salle non renseignée par la fédération.</p>'}</div>
+{youth_card(c)}<div class="card"><b>Où jouer</b>{('<ul>' + gyms + '</ul>') if gyms else '<p>Salle non renseignée par la fédération.</p>'}</div>
 <a class="cta" href="{app}">Voir sur la carte et contacter le club</a>
 <div class="card" style="margin-top:22px"><b>Vous gérez ce club ?</b><br>Ajoutez gratuitement votre logo, vos horaires d'entraînement et vos tarifs pour attirer de nouveaux joueurs.<br><a href="{app}&amp;gerer=1">Compléter la fiche du club</a> · <a href="../espace-clubs.html">En savoir plus</a></div>"""
         canon = BASE + 'club/' + c['slug'] + '.html'
@@ -83,10 +102,28 @@ def build(data):
         canon = BASE + 'clubs/' + dslug(dep) + '.html'
         body = f'<h1>Clubs de volley — {E(name)}</h1><p class="sub">{len(cl)} clubs affiliés FFVolley</p><div class="card"><ul>{items}</ul></div><a class="cta" href="../">Ouvrir la carte</a>'
         open(os.path.join(ROOT, 'clubs', dslug(dep) + '.html'), 'w', encoding='utf-8').write(page(f'Clubs de volley — {name} ({dep})', f'Les {len(cl)} clubs de volley-ball affiliés FFVolley en {name} : salles, catégories, contact.', canon, body)); urls.append(canon)
+    yurls = []; ydeps = []
+    ytable = '<div class="card"><b>Quelle catégorie pour quel âge ? (saison 2026/2027)</b><ul>' + ''.join(f'<li><b>{l}</b> : nés en {y}</li>' for _, l, y in YEARS) + '</ul></div>'
+    for dep, cl in deps:
+        if not dep: continue
+        yc = [c for c in cl if c.get('youth')]
+        if not yc: continue
+        lbl = cl[0]['depLabel']; name = lbl.split('·', 1)[-1].strip(); ydeps.append((dep, name, len(yc)))
+        items = ''.join(f'<li><a href="../club/{c["slug"]}.html">{E(c["name"])}</a> — {E(c["city"])} · <span class="pill">{E(youth_summary(c))}</span></li>' for c in sorted(yc, key=lambda c: (c['city'], c['name'])))
+        canon = BASE + 'jeunes/' + dslug(dep) + '.html'
+        body = (f'<h1>Volley pour enfants et ados — {E(name)}</h1><p class="sub">{len(yc)} clubs avec des équipes jeunes cette saison (M13, M15, M18, M21)</p>'
+                f'<a class="cta" href="../?jeunes=1&amp;dep={E(dep)}">Chercher par âge dans l\'appli</a><div class="card"><ul>{items}</ul></div>' + ytable +
+                '<p class="sub" style="font-size:13px">Source : FFVolley, équipes engagées en championnat 2026/2027. Beaucoup de clubs ont aussi une école de volley (baby volley, M9, M11) : contactez-les directement.</p>')
+        open(os.path.join(ROOT, 'jeunes', dslug(dep) + '.html'), 'w', encoding='utf-8').write(page(f'Volley enfants et ados — {name} ({dep}) : clubs avec équipes jeunes', f'Les {len(yc)} clubs de volley avec des équipes jeunes en {name} : catégories M13, M15, M18, M21 filles et garçons, salles et contact.', canon, body))
+        yurls.append(canon)
+    yidx = ''.join(f'<li><a href="{dslug(d)}.html">{E(n)}</a> ({k} clubs)</li>' for d, n, k in ydeps)
+    open(os.path.join(ROOT, 'jeunes', 'index.html'), 'w', encoding='utf-8').write(page('Volley pour enfants et ados en France : clubs avec équipes jeunes', 'Trouvez un club de volley pour votre enfant : équipes jeunes M13, M15, M18 et M21 par département, saison 2026/2027.', BASE + 'jeunes/',
+        f'<h1>Volley pour enfants et ados</h1><p class="sub">{sum(k for _, _, k in ydeps)} clubs avec des équipes jeunes, par département</p><a class="cta" href="../?jeunes=1">Chercher par âge dans l\'appli</a>' + ytable + f'<div class="card"><ul>{yidx}</ul></div>'))
+    yurls = [BASE + 'jeunes/'] + yurls
     idx = ''.join(f'<li><a href="{dslug(d)}.html">{E(cl[0]["depLabel"])}</a> ({len(cl)})</li>' for d, cl in deps if d)
     open(os.path.join(ROOT, 'clubs', 'index.html'), 'w', encoding='utf-8').write(page('Tous les clubs de volley en France par département', f'{len(data)} clubs de volley-ball affiliés FFVolley, classés par département.', BASE + 'clubs/', f'<h1>Clubs de volley par département</h1><p class="sub">{len(data)} clubs</p><div class="card"><ul>{idx}</ul></div>'))
     open(os.path.join(ROOT, 'clubs', 'liste.json'), 'w', encoding='utf-8').write(json.dumps([[c['id'], c['name'], (c['city'] or '') + (' (' + c['dep'] + ')' if c['dep'] else '')] for c in data if not str(c['id']).startswith('999')], ensure_ascii=False, separators=(',', ':')))
-    urls = [BASE, BASE + 'espace-clubs.html', BASE + 'clubs/'] + urls + [BASE + 'confidentialite.html', BASE + 'cgu.html']
+    urls = [BASE, BASE + 'espace-clubs.html', BASE + 'clubs/'] + urls + yurls + [BASE + 'confidentialite.html', BASE + 'cgu.html']
     open(os.path.join(ROOT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\nDisallow: /design/\n')
     print(len(data), 'clubs,', len(urls), 'URLs')
