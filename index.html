@@ -692,6 +692,14 @@
   .home-info{ width:40px; height:40px; flex:none; border-radius:50%; border:none; background:#1E3550; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .home-rounds{ display:flex; gap:14px; overflow-x:auto; padding:22px 18px 6px; scrollbar-width:none; }
   .home-rounds::-webkit-scrollbar{ display:none; }
+  .home-rounds-wrap{ position:relative; }
+  .home-rounds{ -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent 100%); mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 56px),transparent 100%); }
+  .home-rounds-wrap.at-end .home-rounds{ -webkit-mask-image:none; mask-image:none; }
+  .hr-next{ position:absolute; right:8px; top:44px; width:34px; height:34px; border-radius:50%; border:none; background:#1E3550; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,.18); cursor:pointer; animation:hrNudge 1.8s ease-in-out 1s 3; transition:opacity .2s; }
+  .home-rounds-wrap.at-end .hr-next{ opacity:0; pointer-events:none; }
+  @keyframes hrNudge{ 0%,100%{ transform:translateX(0) } 50%{ transform:translateX(5px) } }
+  .hr-track{ width:56px; height:4px; border-radius:4px; background:rgba(30,53,80,.15); margin:8px auto 0; position:relative; overflow:hidden; }
+  .hr-track i{ position:absolute; left:0; top:0; bottom:0; width:40%; border-radius:4px; background:#1E3550; }
   .home-round{ flex:none; width:78px; background:none; border:none; padding:0; display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; color:#182B2E; }
   .home-round .ring{ width:72px; height:72px; border-radius:50%; border:2.5px solid #1E3550; display:flex; align-items:center; justify-content:center; background:#fff; }
   .home-round .disc{ width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:26px; }
@@ -852,14 +860,18 @@
       <button class="hi-go" id="home-install-go">Installer</button>
       <button class="hi-x" id="home-install-x" aria-label="Masquer"><i data-lucide="x" width="16" height="16"></i></button>
     </div>
-    <div class="home-rounds" role="list">
+    <div class="home-rounds-wrap">
+    <div class="home-rounds" role="list" id="home-rounds">
       <button class="home-round" data-home="club" role="listitem"><span class="ring"><span class="disc" style="background:#D2432F">🏐</span></span><span class="lbl">Clubs</span></button>
-      <button class="home-round" data-home="tournois" role="listitem"><span class="ring"><span class="disc" style="background:#E0A100">🏆</span></span><span class="lbl">Tournois</span></button>
-      <button class="home-round" data-home="jeunes" role="listitem"><span class="ring"><span class="disc" style="background:#3FA34D">🌱</span></span><span class="lbl">Jeunes</span></button>
-      <button class="home-round" data-home="sable" role="listitem"><span class="ring"><span class="disc" style="background:#C98A3A">🏖️</span></span><span class="lbl">Beach</span></button>
       <button class="home-round" data-home="tous" role="listitem"><span class="ring"><span class="disc" style="background:#182B2E">🗺️</span></span><span class="lbl">Carte</span></button>
+      <button class="home-round" data-home="sable" role="listitem"><span class="ring"><span class="disc" style="background:#C98A3A">🏖️</span></span><span class="lbl">Beach</span></button>
+      <button class="home-round" data-home="tournois" role="listitem"><span class="ring"><span class="disc" style="background:#E0A100">🏆</span></span><span class="lbl">Tournois</span></button>
       <button class="home-round" data-home="bitume" role="listitem"><span class="ring"><span class="disc" style="background:#7C5CD6">🏙️</span></span><span class="lbl">Street</span></button>
       <button class="home-round" data-home="herbe" role="listitem"><span class="ring"><span class="disc" style="background:#1B8A7E">🌿</span></span><span class="lbl">Green</span></button>
+      <button class="home-round" data-home="jeunes" role="listitem"><span class="ring"><span class="disc" style="background:#3FA34D">🌱</span></span><span class="lbl">Jeunes</span></button>
+    </div>
+    <button class="hr-next" id="hr-next" aria-label="Voir les autres choix"><i data-lucide="chevron-right" width="18" height="18"></i></button>
+    <div class="hr-track" aria-hidden="true"><i id="hr-thumb"></i></div>
     </div>
     <div class="home-sec-title">Mes clubs &amp; lieux favoris</div>
     <div class="home-tabs" id="home-tabs" role="tablist"></div>
@@ -5414,6 +5426,22 @@ function homeGo(choice){
 }
 if(HOME_V2){
   document.querySelectorAll('.home-round').forEach(b=> b.addEventListener('click', ()=> homeGo(b.dataset.home)));
+
+/* Indicateur des choix cachés dans la rangée de l'accueil (flèche + barre de défilement). */
+(function(){
+  const sc = document.getElementById('home-rounds'); if(!sc) return;
+  const wrap = sc.parentElement, th = document.getElementById('hr-thumb'), nx = document.getElementById('hr-next');
+  const upd = ()=>{
+    const max = sc.scrollWidth - sc.clientWidth;
+    wrap.classList.toggle('at-end', max <= 4 || sc.scrollLeft >= max - 4);
+    const w = Math.max(20, Math.min(100, 100 * sc.clientWidth / sc.scrollWidth));
+    th.style.width = w + '%'; th.style.left = (max > 0 ? (100 - w) * sc.scrollLeft / max : 0) + '%';
+    document.querySelector('.hr-track').style.visibility = max > 4 ? 'visible' : 'hidden';
+  };
+  sc.addEventListener('scroll', upd, { passive:true }); window.addEventListener('resize', upd);
+  nx.addEventListener('click', ()=> sc.scrollBy({ left: sc.clientWidth * 0.7, behavior:'smooth' }));
+  setTimeout(upd, 50); setTimeout(upd, 800);
+})();
   document.getElementById('home-info').addEventListener('click', ()=> openLegal('about'));
   document.getElementById('home-account').addEventListener('click', ()=>{
     hideHome(); hideLandingScreen(); switchView('profile');
