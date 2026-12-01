@@ -649,6 +649,12 @@
   .admin-item button{flex:1;border-radius:10px;padding:9px;font-weight:700;border:1px solid var(--line);background:var(--bg-primary);}
   .admin-item button.ok{background:var(--accent-2);border-color:var(--accent-2);color:#fff;}
 
+  /* Tablettes, et téléphones en « version ordinateur » (≈ 980 px) : l'appli occupe tout l'écran
+     au lieu d'une colonne de téléphone centrée. */
+  @media (min-width:481px) and (max-width:1023px){
+    #app{ max-width:none; box-shadow:none; }
+    #home-v2 > *{ max-width:640px; margin-left:auto; margin-right:auto; }
+  }
   /* ===================== VERSION ORDINATEUR (≥ 1024 px) =====================
      Carte en plein écran, toujours visible ; recherche, fiches et pages
      (annuaire, favoris, profil…) dans un panneau à gauche. */
