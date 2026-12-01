@@ -25,6 +25,24 @@
 <link rel="stylesheet" href="vendor/markercluster/MarkerCluster.css" />
 <link rel="stylesheet" href="vendor/markercluster/MarkerCluster.Default.css" />
 <script>
+/* Téléphone affiché en « version ordinateur » (Chrome Android, appli installée comprise) : le navigateur met la page
+   à ~980 px de large et ignore la balise viewport. On remet l'échelle d'un téléphone avec un zoom CSS. */
+(function(){
+  function fit(){
+    try{
+      var d = document.documentElement, sw = Math.min(screen.width, screen.height) || 0, w = window.innerWidth;
+      var coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+      var portrait = window.innerHeight >= window.innerWidth * 0.9 || screen.height > screen.width;
+      var z = (coarse && sw > 0 && sw <= 600 && w >= 700) ? (portrait ? w / sw : w / Math.max(screen.width, screen.height)) : 1;
+      if(z < 1.2) z = 1;
+      d.style.zoom = z === 1 ? '' : String(z);
+      d.style.setProperty('--vz', String(z));
+    }catch(e){}
+  }
+  fit(); window.addEventListener('resize', fit); window.addEventListener('orientationchange', function(){ setTimeout(fit, 300); });
+})();
+</script>
+<script>
 /* Démarrage : on affiche tout de suite le bon écran (le nouvel accueil, ou directement la carte pour un lien direct)
    pour éviter de voir l'ancien écran d'accueil pendant le chargement. */
 (function(){ try{
@@ -76,8 +94,8 @@
   #app{
     max-width:480px;
     margin:0 auto;
-    height:100vh;
-    height:100dvh;
+    height:calc(100vh / var(--vz, 1));
+    height:calc(100dvh / var(--vz, 1));
     position:relative;
     background:var(--bg-primary);
     display:flex;
@@ -498,7 +516,7 @@
   .modal-card{
     background:var(--bg-card);border:1px solid var(--line);border-radius:20px;
     max-width:360px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.35);
-    max-height:85vh;overflow-y:auto;
+    max-height:calc(85vh / var(--vz, 1));overflow-y:auto;
   }
   #legend-backdrop{
     position:absolute;inset:0;background:rgba(4,8,16,0.6);z-index:1100;
@@ -509,7 +527,7 @@
   #legend-card{
     background:var(--bg-card);border:1px solid var(--line);border-radius:20px;
     max-width:360px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.35);
-    max-height:80vh;overflow-y:auto;
+    max-height:calc(80vh / var(--vz, 1));overflow-y:auto;
   }
   .legend-title{font-family:'Archivo',sans-serif;font-weight:700;font-size:16px;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between;}
   .legend-sub{font-size:12.5px;color:var(--text-mid);margin-bottom:14px;}
@@ -598,7 +616,7 @@
   .club-extra .pre{white-space:pre-line;}
   .recruit-pill{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:8px;background:rgba(15,107,98,0.12);color:var(--accent-2);}
   .club-manage-btn{width:100%;margin-top:12px;background:var(--bg-card);border:1px dashed var(--accent-2);color:var(--accent-2);border-radius:12px;padding:11px;font-weight:700;font-size:13px;}
-  .tourn-card-wrap{max-width:460px;max-height:90vh;}
+  .tourn-card-wrap{max-width:460px;max-height:calc(90vh / var(--vz, 1));}
   .yf-label{font:700 11.5px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--text-mid);margin:14px 0 6px;}
   .yf-row{display:flex;gap:8px;align-items:center;}
   .yf-row .form-input{flex:1;min-width:0;margin:0;}
