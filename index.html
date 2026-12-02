@@ -2827,7 +2827,7 @@ function sheetSpotHTML(spot){
       </div>
 
       ${isGym ? `
-      <div class="cat-row" id="cat-panel" style="display:none;margin-top:-6px;">
+      <div class="cat-row" id="cat-panel" style="display:none;margin-top:-6px;" ${primaryClub ? `data-club="${esc(primaryClub.id)}"` : ''}>
         ${clubCats.length ? clubCats.map(cat=>`<div class="cat-pill ${isNationalLabel(cat)?'national '+nationalLevelClass(cat):''}">${cat}</div>`).join('') : `<div class="cat-pill">Catégorie non renseignée</div>`}
       </div>` : ''}
 
@@ -2927,6 +2927,10 @@ function openSheet(spotId){
   sheetEl.classList.add('show');
 
   document.getElementById('sheet-fav-btn').addEventListener('click', ()=> toggleFavorite(spot.id));
+  const catPanel = document.getElementById('cat-panel');
+  const panelClub = catPanel && catPanel.dataset.club ? clubs.find(c=> c.id === catPanel.dataset.club) : null;
+  currentSheetClubId = panelClub ? panelClub.id : null;
+  if(panelClub) bindClubStandings(panelClub);
   bindAdminBar('spot', spot);
   addNearbyTransport(spot);
   const checkinBtn = document.getElementById('btn-checkin');
@@ -4073,7 +4077,7 @@ function renderClubs(keepPage){
         <div class="gender-pill">${c.gender}</div>
         ${clubRecruitPill(c)}
       </div>
-      <div class="cat-row">${pouleLabels(c.categories).map(cat=>`<div class="cat-pill ${isNationalLabel(cat)?'national '+nationalLevelClass(cat):''}">${cat}</div>`).join('')}</div>
+      <div class="cat-row" data-club="${esc(c.id)}">${pouleLabels(c.categories).map(cat=>`<div class="cat-pill ${isNationalLabel(cat)?'national '+nationalLevelClass(cat):''}">${cat}</div>`).join('')}</div>
       ${c.homeGym ? `<div class="practical-row" style="margin-top:12px;">
         <div class="line"><i data-lucide="building-2" width="13" height="13"></i>Évolue au ${c.homeGym.name}, ${c.homeGym.city}${c.gymsList.length>1 ? ` <span style="color:var(--text-low)">(+${c.gymsList.length-1} autre${c.gymsList.length>2?'s':''} salle${c.gymsList.length>2?'s':''})</span>` : ''}</div>
       </div>` : ''}
@@ -4091,6 +4095,7 @@ function renderClubs(keepPage){
   refreshIcons();
   const moreBtn = document.getElementById('clubs-more-btn');
   if(moreBtn) moreBtn.addEventListener('click', ()=>{ clubsShown += CLUBS_PAGE_SIZE; renderClubs(true); });
+  bindListStandings(list, visible);
   list.querySelectorAll('[data-fav-club]').forEach(b=>b.addEventListener('click', (e)=>{
     e.stopPropagation();
     const id = b.dataset.favClub;
@@ -4819,25 +4824,45 @@ function openStanding(club, entries, title){
 function closeStanding(){ document.getElementById('rank-backdrop').classList.remove('show'); }
 document.getElementById('rank-backdrop').addEventListener('click', e=>{ if(e.target.id === 'rank-backdrop') closeStanding(); });
 document.getElementById('rank-close').addEventListener('click', closeStanding);
-async function bindClubStandings(club){
-  const st = await loadStandings(club);
-  if(!st || !Array.isArray(st.data) || !st.data.length) return;
-  const sheetId = club.id;
-  /* La fiche a pu changer pendant le chargement. */
-  if(!document.querySelector('.cat-row') || currentSheetClubId !== sheetId) return;
-  document.querySelectorAll('.cat-row .cat-pill').forEach(p=>{
+/* Rend cliquables les pastilles de catégorie qui ont un classement (fiche club, fiche salle, liste des clubs). */
+function bindStandingPills(root, club, st){
+  root.querySelectorAll('.cat-pill:not(.tap)').forEach(p=>{
     const lab = normCat(p.textContent.trim());
     const list = st.data.filter(e=> e.label && e.label === lab);
     if(!list.length) return;
     p.classList.add('tap'); p.setAttribute('role', 'button'); p.setAttribute('tabindex', '0');
-    const go = ()=> openStanding(club, list, LABEL_FULL[lab] || lab);
-    p.addEventListener('click', go); p.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') go(); });
+    const go = (ev)=>{ ev.stopPropagation(); openStanding(club, list, LABEL_FULL[lab] || lab); };
+    p.addEventListener('click', go); p.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') go(ev); });
   });
-  document.querySelectorAll('.club-youth .yc-t[data-ycode]').forEach(row=>{
+}
+async function bindClubStandings(club){
+  const st = await loadStandings(club);
+  if(!st || !Array.isArray(st.data) || !st.data.length) return;
+  /* La fiche a pu changer pendant le chargement. */
+  if(currentSheetClubId !== club.id || !sheetEl.classList.contains('show')) return;
+  sheetEl.querySelectorAll('.cat-row').forEach(r=> bindStandingPills(r, club, st));
+  sheetEl.querySelectorAll('.club-youth .yc-t[data-ycode]').forEach(row=>{
     const code = row.dataset.ycode; const list = st.data.filter(e=> e.youth && (e.youth === code || (code.endsWith('X') && e.youth.startsWith(code.slice(0, -1)))));
     if(!list.length) return;
     row.classList.add('tap');
     row.addEventListener('click', ()=> openStanding(club, list, row.dataset.ytitle));
+  });
+}
+/* Liste des clubs : un seul appel pour tous les clubs affichés. */
+async function bindListStandings(listEl, visible){
+  if(!SB_ON) return;
+  const need = visible.map(rawClubId).filter(id=> STANDINGS[id] === undefined);
+  if(need.length){
+    try{
+      const { data } = await sb.from('club_standings').select('club_id,data,updated_at').in('club_id', need);
+      need.forEach(id=>{ STANDINGS[id] = null; });
+      (data || []).forEach(d=>{ STANDINGS[d.club_id] = { data: d.data, updated_at: d.updated_at }; });
+    }catch(e){ return; }
+  }
+  listEl.querySelectorAll('.cat-row[data-club]').forEach(r=>{
+    const club = visible.find(c=> c.id === r.dataset.club); if(!club) return;
+    const st = STANDINGS[rawClubId(club)];
+    if(st && Array.isArray(st.data) && st.data.length) bindStandingPills(r, club, st);
   });
 }
 
