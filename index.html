@@ -637,14 +637,18 @@
   .rk-btns{ margin-top:16px; }
   .rk-next{ margin:2px 0 12px; }
   .rk-next:empty{ display:none; }
-  .nx-card{ border:1px solid var(--line); border-radius:14px; padding:11px 13px; background:var(--bg-primary); }
-  .nx-k{ font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); display:flex; justify-content:space-between; gap:8px; }
-  .nx-k span{ color:var(--text-low); font-weight:700; letter-spacing:.03em; }
-  .nx-when{ font:800 16px Archivo,sans-serif; color:var(--text-hi); margin-top:4px; }
-  .nx-when::first-letter{ text-transform:uppercase; }
-  .nx-teams{ font-size:13px; color:var(--text-mid); margin-top:3px; line-height:1.35; }
-  .nx-teams b{ color:var(--text-hi); }
-  .nx-gym{ display:inline-flex; align-items:center; gap:6px; margin-top:9px; padding:7px 11px; border-radius:10px; background:rgba(15,107,98,.1); color:var(--accent-2); font-weight:700; font-size:13px; text-decoration:none; }
+  .nx-card{ --nx-bg:#0F6B62; --nx-soft:rgba(255,255,255,.75); border-radius:14px; padding:9px 11px 10px; background:var(--nx-bg); color:#fff; transition:background .3s; }
+  .nx-top{ display:flex; align-items:baseline; gap:8px; }
+  .nx-top .nx-lab{ font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--nx-soft); }
+  .nx-top .nx-when{ font:800 14px Archivo,sans-serif; }
+  .nx-top .nx-side{ margin-left:auto; font-size:10.5px; font-weight:700; color:var(--nx-soft); text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
+  .nx-vs{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:4px; margin-top:7px; }
+  .nx-team{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; min-width:0; }
+  .nx-team .nx-name{ font-size:11.5px; font-weight:600; line-height:1.2; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .nx-team.me .nx-name{ font-weight:800; }
+  .nx-rank{ font-size:10.5px; color:var(--nx-soft); font-weight:600; margin-top:-2px; }
+  .nx-x{ font:800 13px Archivo,sans-serif; color:var(--nx-soft); }
+  .nx-gym{ display:flex; justify-content:center; align-items:center; gap:6px; margin-top:8px; padding:7px 9px; border-radius:9px; background:#fff; color:var(--nx-bg); font-weight:800; font-size:12.5px; text-decoration:none; text-align:center; }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
   .rk-upd{ font-size:11.5px; color:var(--text-low); text-align:center; margin-top:10px; }
@@ -4857,6 +4861,53 @@ function findGymSpot(name, club){
   });
   return bd <= 80 ? best : null;
 }
+/* Couleur dominante du logo du club (pixels colorés, blanc/gris ignorés), assombrie si besoin
+   pour que le texte blanc reste lisible. Repli : couleurs déclarées du club, puis vert VolleySpot. */
+const CLUB_ACCENT = {};
+function accentFromRGB(r, g, b){
+  const lum = c=>{ c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  let k = 1;
+  while(k > 0.3 && (1.05 / (0.2126 * lum(r * k) + 0.7152 * lum(g * k) + 0.0722 * lum(b * k) + 0.05)) < 4.2) k -= 0.05;
+  const h = v=> Math.round(v * k).toString(16).padStart(2, '0');
+  return '#' + h(r) + h(g) + h(b);
+}
+function clubAccentColor(club){
+  if(CLUB_ACCENT[club.id]) return CLUB_ACCENT[club.id];
+  const fallback = ()=>{
+    const cols = parseClubColors(club.couleurs) || [];
+    const hex = cols.find(x=>{ const v = parseInt(x.slice(1), 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255; return Math.max(r, g, b) - Math.min(r, g, b) > 40 || Math.max(r, g, b) < 90; });
+    if(!hex) return '#0F6B62';
+    const v = parseInt(hex.slice(1), 16); return accentFromRGB(v >> 16, (v >> 8) & 255, v & 255);
+  };
+  CLUB_ACCENT[club.id] = new Promise(res=>{
+    if(!club.logo){ res(fallback()); return; }
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    const t = setTimeout(()=> res(fallback()), 1500);
+    img.onerror = ()=>{ clearTimeout(t); res(fallback()); };
+    img.onload = ()=>{
+      clearTimeout(t);
+      try{
+        const N = 48, cv = document.createElement('canvas'); cv.width = cv.height = N;
+        const cx = cv.getContext('2d', { willReadFrequently:true }); cx.drawImage(img, 0, 0, N, N);
+        const px = cx.getImageData(0, 0, N, N).data, bins = new Map();
+        let dark = null, darkN = 0;
+        for(let i = 0; i < px.length; i += 4){
+          if(px[i + 3] < 140) continue;
+          const r = px[i], g = px[i + 1], b = px[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if(mx - mn < 38){ if(mx < 70){ darkN++; dark = [r, g, b]; } continue; }
+          const key = (r >> 5) + ',' + (g >> 5) + ',' + (b >> 5);
+          const e = bins.get(key) || { n:0, r:0, g:0, b:0 }; e.n++; e.r += r; e.g += g; e.b += b; bins.set(key, e);
+        }
+        let best = null; bins.forEach(e=>{ if(!best || e.n > best.n) best = e; });
+        if(best && best.n >= 12) res(accentFromRGB(best.r / best.n, best.g / best.n, best.b / best.n));
+        else if(darkN > 80) res('#1d2427');
+        else res(fallback());
+      }catch(e){ res(fallback()); }
+    };
+    img.src = club.logo;
+  });
+  return CLUB_ACCENT[club.id];
+}
 /* Club qui reçoit : le nom d'équipe FFVolley sans son numéro (« PANTIN VOLLEY 2 » → PANTIN VOLLEY). */
 function findTeamClub(team){
   const k = norm(team).replace(/\s*-?\s*\d+\s*$/, '').replace(/[^a-z0-9]/g, '');
@@ -4875,18 +4926,24 @@ async function fillNextMatch(box, club, e){
   if(!m){ box.innerHTML = ''; return; }
   const home = own.has(m[3]);
   const d = new Date(m[1] + 'T12:00:00');
-  const when = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' }) + (m[2] ? ' · ' + m[2].replace(':', 'h') : '');
   const host = home ? club : (findTeamClub(m[3]) || null);
   const spot = m[5] ? findGymSpot(m[5], host && host.latitude != null ? host : club) : null;
   const city = host && host.city ? host.city : '';
   const url = spot ? `https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((/gymnase|salle|complexe|halle|cosec|palais|centre|stade/i.test(m[5]) ? '' : 'gymnase ') + m[5] + (city ? ', ' + city : ''))}`;
-  const team = n=> own.has(n) ? `<b>${esc(n)}</b>` : esc(n);
-  box.innerHTML = `<div class="nx-card">
-    <div class="nx-k">Prochain match <span>${home ? 'À domicile' : 'À l’extérieur'}</span></div>
-    <div class="nx-when">${esc(when)}</div>
-    <div class="nx-teams">${team(m[3])} <span style="color:var(--text-low)">contre</span> ${team(m[4])}</div>
-    ${m[5] ? `<a class="nx-gym" href="${url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>${esc(spot ? spot.name : m[5])}${(spot && spot.city) || city ? ' · ' + esc((spot && spot.city) || city) : ''}</a>` : ''}
+  const teamHTML = n=>{
+    const me = own.has(n); const c = me ? club : findTeamClub(n);
+    const r = (e.rows || []).find(x=> x[1] === n);
+    const rank = r ? (r[0] === 1 ? '1er' : r[0] + 'e') + ' · ' + r[2] + ' pts' : '';
+    return `<div class="nx-team ${me ? 'me' : ''}"><div>${clubBadgeHTML(c || { name:n, couleurs:'' }, 62)}</div>
+      <div class="nx-name">${esc(n)}</div>${rank ? `<div class="nx-rank">${rank}</div>` : ''}</div>`;
+  };
+  const wd = d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'short' }).replace(/\./g, '');
+  const bg = await clubAccentColor(club);
+  box.innerHTML = `<div class="nx-card" style="--nx-bg:${bg}">
+    <div class="nx-top"><span class="nx-lab">Prochain match</span><span class="nx-when">${esc(wd.charAt(0).toUpperCase() + wd.slice(1))}${m[2] ? ' · ' + esc(m[2].replace(':', 'h')) : ''}</span><span class="nx-side">${home ? 'Domicile' : 'Extérieur'}</span></div>
+    <div class="nx-vs">${teamHTML(m[3])}<div class="nx-x">VS</div>${teamHTML(m[4])}</div>
+    ${m[5] ? `<a class="nx-gym" href="${url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>${esc(spot ? spot.name : m[5])}${(spot && spot.city) || city ? ', ' + esc((spot && spot.city) || city) : ''}</a>` : ''}
   </div>`;
   refreshIcons();
 }
