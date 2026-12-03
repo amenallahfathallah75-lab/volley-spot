@@ -643,6 +643,14 @@
   .rk-table tr.me td{ background:rgba(15,107,98,.12); font-weight:800; color:var(--accent-2); }
   .rk-link{ display:block; margin-top:10px; font-size:13.5px; font-weight:700; color:var(--accent-2); text-decoration:none; }
   .rk-btns{ margin-top:16px; }
+  .cwk-head{ display:flex; align-items:center; gap:8px; width:100%; border:0; background:none; padding:0; cursor:pointer; font:inherit; text-align:left; }
+  .cwk-sum{ margin-left:auto; font-size:12.5px; color:var(--text-mid); font-weight:600; }
+  .cwk-chev{ color:var(--text-mid); transition:transform .2s; flex:none; }
+  .cwk-head[aria-expanded="true"] .cwk-chev{ transform:rotate(180deg); }
+  .cwk-list{ display:flex; flex-direction:column; gap:8px; margin-top:11px; }
+  .cwk-list[hidden]{ display:none; }
+  .cwk-card{ cursor:pointer; }
+  .cwk-card .nx-team .nx-name{ font-size:11px; }
   .rk-back{ display:inline-flex; align-items:center; gap:2px; border:0; background:none; color:var(--accent-2); font:700 13px Inter,sans-serif; padding:0 0 8px; cursor:pointer; }
   .cp-head{ display:flex; align-items:center; gap:11px; margin-bottom:12px; padding-right:36px; }
   .cp-title{ font:800 18px Archivo,sans-serif; color:var(--text-hi); line-height:1.2; }
@@ -4292,6 +4300,8 @@ function clubSheetHTML(club){
         ${cats.length ? cats.map(cat=>`<div class="cat-pill ${isNationalLabel(cat)?'national '+nationalLevelClass(cat):''}">${cat}</div>`).join('') : `<div class="cat-pill">Catégorie non renseignée</div>`}
       </div>
 
+      <div class="module cwk" id="club-wk" style="display:none"></div>
+
       ${gym ? `
       <div class="module">
         <div class="module-title"><i data-lucide="building-2" width="14" height="14"></i> ${gyms.length>1 ? 'Gymnases' : 'Gymnase'}</div>
@@ -4355,7 +4365,7 @@ function openClubFromMap(club){
   if(favBtn) favBtn.addEventListener('click', ()=> toggleFavorite(club.id));
   bindClubDetailsActions(club);
   bindClubTournaments(club);
-  currentSheetClubId = club.id; bindClubStandings(club);
+  currentSheetClubId = club.id; bindClubStandings(club); fillClubWeekend(club);
   bindAdminBar('club', club);
   addNearbyTransport(club);
 }
@@ -5286,6 +5296,51 @@ async function bindListStandings(listEl, visible){
     const st = STANDINGS[rawClubId(club)];
     if(st && Array.isArray(st.data) && st.data.length) bindStandingPills(r, club, st);
   });
+}
+
+function entryLevel(e){
+  const l = e.label || '';
+  if(l){
+    if(/^PRO/.test(l)) return 0; if(/^ELITE AVENIR/.test(l)) return 2; if(/^ELITE/.test(l)) return 1;
+    if(/^N2/.test(l)) return 3; if(/^N3/.test(l)) return 4; if(/^PRENAT/.test(l)) return 5;
+    if(/^REG 1/.test(l)) return 6; if(/^REG 2/.test(l)) return 7; if(/^REG/.test(l)) return 8; return 9;
+  }
+  const m = /^M(\d+)/.exec(e.youth || ''); return 10 + (m ? 30 - +m[1] : 30);
+}
+/* ---- Fiche club : bloc repliable « Matchs du week-end » (matchs des 7 prochains jours, style affiche) ---- */
+async function fillClubWeekend(club){
+  const box = document.getElementById('club-wk'); if(!box) return;
+  await loadStandingsMany([club]);
+  if(currentSheetClubId !== club.id || !document.body.contains(box)) return;
+  const ents = orderedEntries(club); if(!ents.length) return;
+  const items = (await Promise.all(ents.map(async e=>{ const nm = await findNextMatch(e); return nm ? { e, nm } : null; })))
+    .filter(Boolean).sort((a, b)=> (a.nm.m[1] + a.nm.m[2]).localeCompare(b.nm.m[1] + b.nm.m[2]));
+  if(currentSheetClubId !== club.id || !document.body.contains(box) || !items.length) return;
+  const lim = new Date(); lim.setDate(lim.getDate() + 7);
+  const limIso = lim.getFullYear() + '-' + String(lim.getMonth() + 1).padStart(2, '0') + '-' + String(lim.getDate()).padStart(2, '0');
+  /* Ordre d'affichage : niveau le plus élevé d'abord (Pro, Élite, N2, N3, Prénat, Régionale, Départementale),
+     puis les jeunes des plus âgés aux plus jeunes ; à niveau égal, par date. */
+  const week = items.filter(x=> x.nm.m[1] <= limIso).sort((a, b)=> entryLevel(a.e) - entryLevel(b.e) || (a.nm.m[1] + a.nm.m[2]).localeCompare(b.nm.m[1] + b.nm.m[2]));
+  const show = week.length ? week : items.slice(0, 1);
+  const bg = await clubAccentColor(club);
+  const sum = week.length ? `${week.length} match${week.length > 1 ? 's' : ''}` : 'Prochain : ' + matchDay(items[0].nm.m);
+  const card = x=>{
+    const m = x.nm.m, pl = matchPlace(club, x.nm);
+    const t = n=>{ const c = teamClub(club, x.nm, n), rk = teamRank(x.e, n);
+      return `<div class="nx-team ${x.nm.own.has(n) ? 'me' : ''}"><div>${clubBadgeHTML(c || { name:n, couleurs:'' }, 44)}</div><div class="nx-name">${esc(n)}</div>${rk ? `<div class="nx-rank">${rk.split(' · ')[0]}</div>` : ''}</div>`; };
+    return `<div class="nx-card cwk-card" style="--nx-bg:${bg}">
+      <div class="nx-top"><span class="nx-lab">${esc(entryShort(x.e))}</span><span class="nx-when">${esc(matchDay(m))}${m[2] ? ' · ' + esc(matchHour(m)) : ''}</span><span class="nx-side">${x.nm.home ? 'Dom.' : 'Ext.'}</span></div>
+      <div class="nx-vs">${t(m[3])}<div class="nx-x">VS</div>${t(m[4])}</div>
+      ${m[5] ? `<a class="nx-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="13" height="13"></i>${esc(pl.label)}</a>` : ''}
+    </div>`;
+  };
+  box.style.display = '';
+  box.innerHTML = `<button class="cwk-head" aria-expanded="false"><span class="module-title" style="margin:0"><i data-lucide="calendar-days" width="14" height="14"></i> Matchs du week-end</span><span class="cwk-sum">${esc(sum)}</span><i data-lucide="chevron-down" width="18" height="18" class="cwk-chev"></i></button>
+    <div class="cwk-list" hidden>${show.map(card).join('')}</div>`;
+  const head = box.querySelector('.cwk-head'), list = box.querySelector('.cwk-list');
+  head.addEventListener('click', ()=>{ const open = list.hidden; list.hidden = !open; head.setAttribute('aria-expanded', open); });
+  list.querySelectorAll('.cwk-card').forEach((el, i)=> el.addEventListener('click', ev=>{ if(ev.target.closest('a')) return; openStanding(club, [show[i].e], entryTitle(show[i].e)); }));
+  refreshIcons();
 }
 
 /* ---- Accueil, club favori : panneaux « Classements » (catégories → classement) et « Matchs » ---- */
