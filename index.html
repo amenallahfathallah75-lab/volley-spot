@@ -474,6 +474,9 @@
   .empty-state{padding:60px 30px;text-align:center;color:var(--text-mid);}
   .empty-state .icon-wrap{width:60px;height:60px;border-radius:16px;background:var(--bg-card);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:var(--text-low);}
   .empty-state .t{font-family:'Archivo',sans-serif;font-weight:700;color:var(--text-hi);font-size:16px;margin-bottom:6px;}
+  .spot-mini.fav-card{ flex-direction:column; align-items:stretch; gap:0; }
+  .fav-head{ display:flex; align-items:center; gap:12px; cursor:pointer; }
+  .fav-card .home-fav-actions{ margin-top:12px; }
   .fav-grip{ flex:none; display:flex; align-items:center; justify-content:center; width:34px; height:44px; margin:-8px -6px -8px 0; color:var(--text-low); touch-action:none; cursor:grab; border-radius:10px; }
   .fav-grip:active{ cursor:grabbing; }
   .spot-mini.fav-dragging{ position:relative; z-index:5; box-shadow:0 10px 26px rgba(24,43,46,.22); border-color:var(--accent-2); transition:none; }
@@ -5647,29 +5650,43 @@ function renderFavorites(){
   const grip = `<span class="fav-grip" role="button" aria-label="Déplacer pour changer l'ordre"><i data-lucide="grip-vertical" width="20" height="20"></i></span>`;
   list.innerHTML = (items.length > 1 ? `<div class="fav-hint"><i data-lucide="grip-vertical" width="14" height="14"></i>Maintiens la poignée et fais glisser pour ranger tes favoris.</div>` : '') + items.map(it=>{
     if(it.kind === 'club'){ const c = it.o; return `
-      <div class="spot-mini" data-fav="${esc(c.id)}" data-club-id="${esc(c.id)}">
-        ${clubBadgeHTML(c, 56)}
-        <div style="flex:1;min-width:0;">
-          <div class="spot-mini-name">${esc(c.name)}</div>
-          <div class="spot-mini-sub">🏐 Club · ${esc(c.city || '')}</div>
+      <div class="spot-mini fav-card" data-fav="${esc(c.id)}" data-club-id="${esc(c.id)}">
+        <div class="fav-head">
+          ${clubBadgeHTML(c, 56)}
+          <div style="flex:1;min-width:0;">
+            <div class="spot-mini-name">${esc(c.name)}</div>
+            <div class="spot-mini-sub">🏐 Club · ${esc(c.city || '')}${c.dep ? ' · Dép. ' + esc(c.dep) : ''}</div>
+          </div>
+          ${items.length > 1 ? grip : ''}
         </div>
-        ${items.length > 1 ? grip : `<i data-lucide="chevron-right" width="18" height="18" style="color:var(--text-low)"></i>`}
+        <div class="home-fav-actions">
+          <button class="main" data-club-cats="${esc(c.id)}"><i data-lucide="list-ordered" width="15" height="15"></i> Classements</button>
+          <button data-club-matches="${esc(c.id)}"><i data-lucide="calendar-days" width="15" height="15"></i> Matchs</button>
+          <button data-fiche="1"><i data-lucide="map-pin" width="15" height="15"></i> Fiche</button>
+        </div>
       </div>`; }
     const sp = it.o, meta = SURFACE_META[sp.type_surface];
     return `
-      <div class="spot-mini" data-fav="${esc(sp.id)}" data-id="${esc(sp.id)}">
-        ${sp.photo_url ? `<img src="${esc(sp.photo_url)}" alt="${esc(sp.name)}">` : `<div class="spot-mini-emoji" style="background:${meta.color}22;">${meta.emoji}</div>`}
-        <div style="flex:1;min-width:0;">
-          <div class="spot-mini-name">${esc(displayTitleOf(sp))}</div>
-          <div class="spot-mini-sub">${meta.emoji} ${meta.label} · ${esc(sp.city || '')}</div>
+      <div class="spot-mini fav-card" data-fav="${esc(sp.id)}" data-id="${esc(sp.id)}">
+        <div class="fav-head">
+          ${sp.photo_url ? `<img src="${esc(sp.photo_url)}" alt="${esc(sp.name)}">` : `<div class="spot-mini-emoji" style="background:${meta.color}22;">${meta.emoji}</div>`}
+          <div style="flex:1;min-width:0;">
+            <div class="spot-mini-name">${esc(displayTitleOf(sp))}</div>
+            <div class="spot-mini-sub">${meta.emoji} ${meta.label} · ${esc(sp.city || '')}</div>
+          </div>
+          ${items.length > 1 ? grip : ''}
         </div>
-        ${items.length > 1 ? grip : `<i data-lucide="chevron-right" width="18" height="18" style="color:var(--text-low)"></i>`}
+        <div class="home-fav-actions">
+          <button class="main" data-fiche="1"><i data-lucide="map-pin" width="15" height="15"></i> Voir le terrain</button>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${sp.latitude},${sp.longitude}" target="_blank" rel="noopener"><i data-lucide="navigation" width="15" height="15"></i> Itinéraire</a>
+        </div>
       </div>`;
   }).join('');
   refreshIcons();
   list.querySelectorAll('[data-club-id]').forEach(el=>{
     el.addEventListener('click', (ev)=>{
       if(ev.target.closest('.fav-grip') || list.dataset.dragged === '1') return;
+      if(!ev.target.closest('.fav-head') && !ev.target.closest('[data-fiche]')) return;
       const club = clubs.find(c=>c.id===el.dataset.clubId);
       if(!club) return;
       switchView('map');
@@ -5680,12 +5697,15 @@ function renderFavorites(){
   list.querySelectorAll('.spot-mini[data-id]').forEach(el=>{
     el.addEventListener('click', (ev)=>{
       if(ev.target.closest('.fav-grip') || list.dataset.dragged === '1') return;
+      if(!ev.target.closest('.fav-head') && !ev.target.closest('[data-fiche]')) return;
       switchView('map');
       const spot = spots.find(s=>s.id===el.dataset.id);
       map.flyTo([spot.latitude, spot.longitude], 13, { duration:0.7 });
       setTimeout(()=>openSheet(spot.id), 400);
     });
   });
+  list.querySelectorAll('[data-club-cats]').forEach(b=> b.addEventListener('click', ev=>{ ev.stopPropagation(); const c = clubs.find(x=> x.id === b.dataset.clubCats); if(c) openClubCats(c); }));
+  list.querySelectorAll('[data-club-matches]').forEach(b=> b.addEventListener('click', ev=>{ ev.stopPropagation(); const c = clubs.find(x=> x.id === b.dataset.clubMatches); if(c) openClubMatches(c); }));
   list.querySelectorAll('.fav-grip').forEach(g=> g.addEventListener('pointerdown', ev=> startFavDrag(ev, g.closest('.spot-mini'), list)));
 }
 /* Glisser-déposer des favoris : la carte suit le doigt et échange sa place avec ses voisines
