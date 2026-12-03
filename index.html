@@ -635,6 +635,17 @@
   .rk-table tr.me td{ background:rgba(15,107,98,.12); font-weight:800; color:var(--accent-2); }
   .rk-link{ display:block; margin-top:10px; font-size:13.5px; font-weight:700; color:var(--accent-2); text-decoration:none; }
   .rk-btns{ margin-top:16px; }
+  .rk-next{ margin:2px 0 12px; }
+  .rk-next:empty{ display:none; }
+  .nx-card{ border:1px solid var(--line); border-radius:14px; padding:11px 13px; background:var(--bg-primary); }
+  .nx-k{ font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); display:flex; justify-content:space-between; gap:8px; }
+  .nx-k span{ color:var(--text-low); font-weight:700; letter-spacing:.03em; }
+  .nx-when{ font:800 16px Archivo,sans-serif; color:var(--text-hi); margin-top:4px; }
+  .nx-when::first-letter{ text-transform:uppercase; }
+  .nx-teams{ font-size:13px; color:var(--text-mid); margin-top:3px; line-height:1.35; }
+  .nx-teams b{ color:var(--text-hi); }
+  .nx-gym{ display:inline-flex; align-items:center; gap:6px; margin-top:9px; padding:7px 11px; border-radius:10px; background:rgba(15,107,98,.1); color:var(--accent-2); font-weight:700; font-size:13px; text-decoration:none; }
+  .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
   .rk-upd{ font-size:11.5px; color:var(--text-low); text-align:center; margin-top:10px; }
   .tourn-card-wrap{max-width:460px;max-height:calc(90vh / var(--vz, 1));}
@@ -4808,6 +4819,7 @@ function standingHTML(e, title){
   return `<div class="rk-sec">
     <h3>${esc(title)}</h3>
     <div class="rk-sub">${esc([pouleSub(e), 'saison 2026/2027'].filter(Boolean).join(' · '))}</div>
+    <div class="rk-next"></div>
     ${rows ? `<div class="rk-scroll"><table class="rk-table"><tr><th class="n">#</th><th>Équipe</th><th class="n">Pts</th><th class="n">J</th><th class="n">G</th><th class="n">P</th></tr>${rows}</table></div>` : `<div class="tourn-empty" style="padding:14px 4px;">Le classement n'est pas encore disponible pour cette poule.</div>`}
     ${url ? `<a class="rk-link" href="${url}" target="_blank" rel="noopener">Classement complet et matchs de la poule <i data-lucide="external-link" width="13" height="13" style="vertical-align:-2px"></i></a>` : ''}
   </div>`;
@@ -4820,6 +4832,63 @@ function openStanding(club, entries, title){
     <div class="rk-upd">Source FFVolley${upd ? ' · mis à jour le ' + upd : ''}</div>`;
   document.getElementById('rank-backdrop').classList.add('show');
   refreshIcons(); trackEvent('results');
+  const boxes = document.querySelectorAll('#rank-body .rk-next');
+  entries.forEach((e, i)=> fillNextMatch(boxes[i], club, e));
+}
+/* ---- Prochain match (calendrier de la poule FFVolley, via la fonction « next-match ») ---- */
+const POULE_CAL = {};
+function loadPouleCal(e){
+  const k = e.codent + '/' + (e.poule || e.code);
+  if(!POULE_CAL[k]) POULE_CAL[k] = fetch(`${SUPABASE_URL}/functions/v1/next-match?codent=${encodeURIComponent(e.codent)}&poule=${encodeURIComponent(e.poule || e.code)}`)
+    .then(r=> r.ok ? r.json() : { matches:[] }).then(j=> j.matches || []).catch(()=>{ delete POULE_CAL[k]; return []; });
+  return POULE_CAL[k];
+}
+const GYM_STOP = new Set(['gymnase','gymnasium','gym','salle','salles','complexe','sportif','sportive','sport','sports','centre','halle','palais','omnisports','omnisport','cosec','espace','stade','des','de','du','la','le','les','et','d','l','municipal','municipale','multisports']);
+function gymTokens(n){ return norm(n).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w=> w.length >= 2 && !GYM_STOP.has(w)); }
+/* Retrouve la salle dans l'appli (nom proche, la plus près du club) pour un itinéraire précis. */
+function findGymSpot(name, club){
+  const t = gymTokens(name); if(!t.length) return null;
+  let best = null, bd = 1e9;
+  spots.forEach(s=>{
+    if(s.type_surface !== 'gymnase' || s.latitude == null) return;
+    const st = new Set(gymTokens(s.name)); if(!t.every(w=> st.has(w))) return;
+    const d = club.latitude != null ? distKm(club.latitude, club.longitude, s.latitude, s.longitude) : 0;
+    if(d < bd){ bd = d; best = s; }
+  });
+  return bd <= 80 ? best : null;
+}
+/* Club qui reçoit : le nom d'équipe FFVolley sans son numéro (« PANTIN VOLLEY 2 » → PANTIN VOLLEY). */
+function findTeamClub(team){
+  const k = norm(team).replace(/\s*-?\s*\d+\s*$/, '').replace(/[^a-z0-9]/g, '');
+  if(k.length < 4) return null;
+  return clubs.find(c=> norm(c.name).replace(/[^a-z0-9]/g, '') === k)
+    || clubs.find(c=>{ const n = norm(c.name).replace(/[^a-z0-9]/g, ''); return n.length >= 6 && (n.startsWith(k) || k.startsWith(n)); }) || null;
+}
+async function fillNextMatch(box, club, e){
+  if(!box || !e.codent) return;
+  const own = new Set((e.rows || []).filter(r=> r[6]).map(r=> r[1]));
+  if(!own.size) return;
+  box.innerHTML = '<div class="nx-load">Recherche du prochain match…</div>';
+  const all = await loadPouleCal(e);
+  const today = new Date(); const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  const m = all.filter(x=> x[1] >= iso && (own.has(x[3]) || own.has(x[4]))).sort((a, b)=> (a[1] + a[2]).localeCompare(b[1] + b[2]))[0];
+  if(!m){ box.innerHTML = ''; return; }
+  const home = own.has(m[3]);
+  const d = new Date(m[1] + 'T12:00:00');
+  const when = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' }) + (m[2] ? ' · ' + m[2].replace(':', 'h') : '');
+  const host = home ? club : (findTeamClub(m[3]) || null);
+  const spot = m[5] ? findGymSpot(m[5], host && host.latitude != null ? host : club) : null;
+  const city = host && host.city ? host.city : '';
+  const url = spot ? `https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((/gymnase|salle|complexe|halle|cosec|palais|centre|stade/i.test(m[5]) ? '' : 'gymnase ') + m[5] + (city ? ', ' + city : ''))}`;
+  const team = n=> own.has(n) ? `<b>${esc(n)}</b>` : esc(n);
+  box.innerHTML = `<div class="nx-card">
+    <div class="nx-k">Prochain match <span>${home ? 'À domicile' : 'À l’extérieur'}</span></div>
+    <div class="nx-when">${esc(when)}</div>
+    <div class="nx-teams">${team(m[3])} <span style="color:var(--text-low)">contre</span> ${team(m[4])}</div>
+    ${m[5] ? `<a class="nx-gym" href="${url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>${esc(spot ? spot.name : m[5])}${(spot && spot.city) || city ? ' · ' + esc((spot && spot.city) || city) : ''}</a>` : ''}
+  </div>`;
+  refreshIcons();
 }
 function closeStanding(){ document.getElementById('rank-backdrop').classList.remove('show'); }
 document.getElementById('rank-backdrop').addEventListener('click', e=>{ if(e.target.id === 'rank-backdrop') closeStanding(); });
