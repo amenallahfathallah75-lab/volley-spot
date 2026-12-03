@@ -3059,6 +3059,54 @@ function closeProfileModal(){
   document.getElementById('profile-modal-backdrop').classList.remove('show');
   profileSuccessCallback = null;
 }
+/* ---- HANDOFF : connexion Google depuis l'appli installée ----
+   Sur Android, la page de retour de Google s'ouvre dans le navigateur, qui ne partage pas
+   toujours le stockage de l'appli : la session restait dans le navigateur. Le navigateur dépose
+   donc la session sous le secret créé par l'appli ; l'appli la reprend dès qu'on y revient. */
+const IS_STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const HANDOFF_IN = new URLSearchParams(location.search).get('handoff');
+if(HANDOFF_IN){ try{ const u = new URL(location.href); u.searchParams.delete('handoff'); history.replaceState(null, '', u.pathname + u.search + u.hash); }catch(e){} }
+async function handoffGive(session){
+  let mine = null; try{ mine = JSON.parse(localStorage.getItem('vs_handoff') || 'null'); }catch(e){}
+  if(mine && mine.nonce === HANDOFF_IN){ try{ localStorage.removeItem('vs_handoff'); }catch(e){} return false; }
+  const { data } = await sb.rpc('handoff_put', { p_nonce: HANDOFF_IN, p_refresh: session.refresh_token });
+  if(!data) return false;
+  /* Le navigateur rend la main : il ne garde pas cette session (sinon les deux la renouvelleraient).
+     Pas de signOut : côté serveur il fermerait aussi la session confiée à l'appli. On efface juste la copie locale. */
+  try{ sb.auth.stopAutoRefresh(); Object.keys(localStorage).filter(k=> /^sb-.*-auth-token$/.test(k)).forEach(k=> localStorage.removeItem(k)); }catch(e){}
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(24,43,46,.92);display:flex;align-items:center;justify-content:center;padding:24px;';
+  ov.innerHTML = `<div style="background:var(--bg-card,#fff);border-radius:20px;padding:24px 20px;max-width:340px;text-align:center;color:var(--text-hi);">
+    <div style="font:800 20px Archivo,sans-serif;margin-bottom:8px;">Connexion réussie</div>
+    <div style="font-size:14px;color:var(--text-mid);line-height:1.45;">Retourne dans l'appli VolleySpot : tu y seras connecté automatiquement.</div>
+    <button class="submit-btn" style="margin-top:16px;width:100%;">Fermer</button></div>`;
+  ov.querySelector('button').addEventListener('click', ()=> ov.remove());
+  document.body.appendChild(ov);
+  return true;
+}
+let handoffBusy = false;
+async function handoffTake(){
+  if(!SB_ON || handoffBusy) return;
+  let mine = null; try{ mine = JSON.parse(localStorage.getItem('vs_handoff') || 'null'); }catch(e){}
+  if(!mine || !mine.nonce) return;
+  if(Date.now() - mine.t > 15 * 60e3){ try{ localStorage.removeItem('vs_handoff'); }catch(e){} return; }
+  if(myProfile) { try{ localStorage.removeItem('vs_handoff'); }catch(e){} return; }
+  handoffBusy = true;
+  try{
+    const { data: rt } = await sb.rpc('handoff_take', { p_nonce: mine.nonce });
+    if(rt){
+      try{ localStorage.removeItem('vs_handoff'); }catch(e){}
+      const { error } = await sb.auth.refreshSession({ refresh_token: rt });
+      if(!error) showToast('Connecté', 'check-circle');
+    }
+  }catch(e){}
+  handoffBusy = false;
+}
+if(SB_ON){
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') handoffTake(); });
+  window.addEventListener('focus', handoffTake);
+  setInterval(()=>{ if(document.visibilityState === 'visible') handoffTake(); }, 4000);
+}
 /* Session Supabase -> profil local (crée la ligne « profiles » si besoin). */
 async function sbSetUser(user){
   myUid = user.id;
@@ -3089,6 +3137,7 @@ if(SB_ON){
       const fresh = event === 'SIGNED_IN' && !myProfile;
       setTimeout(async ()=>{
         try{
+          if(HANDOFF_IN && event === 'SIGNED_IN' && await handoffGive(session).catch(()=> false)) return;
           await sbSetUser(session.user);
           if(fresh) showToast('Connecté, bienvenue ' + myProfile.name + ' !', 'check-circle');
         }catch(e){}
@@ -3188,7 +3237,16 @@ document.getElementById('google-login-btn').addEventListener('click', async ()=>
   const name = document.getElementById('profile-name-input').value.trim();
   if(name){ try{ localStorage.setItem('vs_pending_name', name); }catch(e){} }
   trackEvent('login');
-  const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname } });
+  /* Appli installée : Google renvoie souvent dans le navigateur et non dans l'appli. On prépare
+     un secret à usage unique pour que l'appli récupère la session à son retour (voir HANDOFF). */
+  let redirectTo = location.origin + location.pathname;
+  /* Toujours actif : si le retour se fait dans le même onglet, le secret est simplement ignoré. */
+  {
+    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(24)), b=> b.toString(16).padStart(2, '0')).join('');
+    try{ localStorage.setItem('vs_handoff', JSON.stringify({ nonce, t: Date.now() })); }catch(e){}
+    redirectTo += '?handoff=' + nonce;
+  }
+  const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo } });
   if(error){ errEl.style.color=''; errEl.textContent = 'Connexion Google impossible : ' + error.message; }
 });
 document.getElementById('profile-otp-input').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') verifyOtpCode(); });
