@@ -4900,6 +4900,8 @@ function standingHTML(e, title){
   </div>`;
 }
 function openStanding(club, entries, title){
+  /* Championnats nationaux (N2, N3, Élite) : la FFVolley les range sous l'entité « ABCCS », absente du lien club. */
+  entries.forEach(e=>{ if(!e.codent && e.lv === 'NAT') e.codent = 'ABCCS'; });
   const st = STANDINGS[rawClubId(club)];
   const upd = st && st.updated_at ? new Date(st.updated_at).toLocaleDateString('fr-FR', { day:'numeric', month:'long' }) : '';
   document.getElementById('rank-body').innerHTML = entries.map((e, i)=> standingHTML(e, entries.length > 1 ? title + ' · ' + (i + 1) : title)).join('') + `
