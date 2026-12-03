@@ -5038,11 +5038,49 @@ function clubAccentColor(club){
   return CLUB_ACCENT[club.id];
 }
 /* Club qui reçoit : le nom d'équipe FFVolley sans son numéro (« PANTIN VOLLEY 2 » → PANTIN VOLLEY). */
-function findTeamClub(team){
-  const k = norm(team).replace(/\s*-?\s*\d+\s*$/, '').replace(/[^a-z0-9]/g, '');
-  if(k.length < 4) return null;
-  return clubs.find(c=> norm(c.name).replace(/[^a-z0-9]/g, '') === k)
-    || clubs.find(c=>{ const n = norm(c.name).replace(/[^a-z0-9]/g, ''); return n.length >= 6 && (n.startsWith(k) || k.startsWith(n)); }) || null;
+/* Retrouve le club d'une équipe à partir de son nom FFVolley : nom complet (« V.B. 14 »), nom sans
+   numéro d'équipe (« PANTIN VOLLEY 2 »), ou sigle (« PAC2 » = Paris Amicale Camou, « SCUF », « PUC4 »).
+   Les sigles étant ambigus à l'échelle de la France, on garde le club le plus proche du club de référence. */
+let TEAM_IDX = null;
+const TEAM_GENERIC = new Set(['volley','volleyball','ball','club','clubs','sport','sports','sportif','sportive','sportives','association','amicale','union','entente','olympique','stade','racing','cercle','foyer','jeunesse','loisirs','culture','culturel','culturelle','section','france','ville','saint','sainte','alliance','sporting','universitaire','etoile','avenir','groupe','athletique','municipal','omnisports','paris','beach']);
+function teamIndex(){
+  if(TEAM_IDX) return TEAM_IDX;
+  const full = new Map(), acro = new Map(), word = new Map(), add = (m, k, c)=>{ if(!k) return; if(!m.has(k)) m.set(k, []); m.get(k).push(c); };
+  const STOP = new Set(['de','du','la','le','les','et','d','l','des','au','aux','en']);
+  clubs.forEach(c=>{
+    const n = norm(c.name);
+    add(full, n.replace(/\([^)]*\)/g, '').replace(/_.*$/, '').replace(/[^a-z0-9]/g, ''), c);
+    const al = /[(_]\s*([a-z0-9 .'-]{2,})\)?\s*$/.exec(n); if(al) add(full, al[1].replace(/[^a-z0-9]/g, ''), c);
+    const words = n.replace(/\([^)]*\)|_.*$/g, ' ').split(/[^a-z0-9]+/).filter(w=> w && !STOP.has(w) && !/^\d+$/.test(w));
+    if(words.length >= 2) add(acro, words.map(w=> w[0]).join(''), c);
+    if(words[0] && words[0].length >= 3 && words[0].length <= 5) add(acro, words[0], c);
+    words.forEach(w=>{ if(w.length >= 5 && !TEAM_GENERIC.has(w)) add(word, w, c); });
+  });
+  return TEAM_IDX = { full, acro, word };
+}
+function findTeamClub(team, ref){
+  const idx = teamIndex(), n = norm(team);
+  const fullK = n.replace(/[^a-z0-9]/g, '');
+  const baseK = n.replace(/\s*-?\s*\d+\s*$/, '').replace(/[^a-z0-9]/g, '');
+  const near = list=>{
+    if(!list || !list.length) return null;
+    if(list.length === 1 || !ref || ref.latitude == null) return list[0];
+    let best = null, bd = 1e9;
+    list.forEach(c=>{ if(c.latitude == null) return; const d = distKm(ref.latitude, ref.longitude, c.latitude, c.longitude); if(d < bd){ bd = d; best = c; } });
+    return best || list[0];
+  };
+  for(const k of [fullK, baseK]){ if(k.length >= 2){ const c = near(idx.full.get(k)); if(c) return c; } }
+  if(baseK.length >= 4){
+    const pre = clubs.filter(c=>{ const k = norm(c.name).replace(/[^a-z0-9]/g, ''); return k.length >= 6 && (k.startsWith(baseK) || baseK.startsWith(k)); });
+    const c = near(pre); if(c) return c;
+  }
+  /* Sigle ou mot distinctif (« DUNOIS », « VINCENNES ») : seulement pour un club proche (60 km) du club de référence. */
+  if(!ref || ref.latitude == null) return null;
+  const close = c=> c && c.latitude != null && distKm(ref.latitude, ref.longitude, c.latitude, c.longitude) <= 60 ? c : null;
+  const ak = baseK.length >= 2 && baseK.length <= 6 ? baseK : '';
+  if(ak){ const c = close(near(idx.acro.get(ak))); if(c) return c; }
+  for(const w of n.split(/[^a-z0-9]+/).map(x=> x.replace(/\d+$/, ''))){ if(w.length >= 5 && !TEAM_GENERIC.has(w)){ const c = close(near(idx.word.get(w))); if(c) return c; } }
+  return null;
 }
 function todayISO(){ const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
 /* Prochain match de l'équipe du club dans une poule (null si aucun). */
@@ -5056,7 +5094,7 @@ async function findNextMatch(e){
   return m ? { m, own, home: own.has(m[3]) } : null;
 }
 function matchPlace(club, nm){
-  const m = nm.m, host = nm.home ? club : (findTeamClub(m[3]) || null);
+  const m = nm.m, host = nm.home ? club : (findTeamClub(m[3], club) || null);
   const spot = m[5] ? findGymSpot(m[5], host && host.latitude != null ? host : club) : null;
   const city = host && host.city ? host.city : '';
   const url = spot ? `https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`
@@ -5065,7 +5103,7 @@ function matchPlace(club, nm){
   return { url, label };
 }
 function teamRank(e, n){ const r = (e.rows || []).find(x=> x[1] === n); return r ? (r[0] === 1 ? '1er' : r[0] + 'e') + ' · ' + r[2] + ' pts' : ''; }
-function teamClub(club, nm, n){ return nm.own.has(n) ? club : findTeamClub(n); }
+function teamClub(club, nm, n){ return nm.own.has(n) ? club : findTeamClub(n, club); }
 function matchDay(m, opts){ const d = new Date(m[1] + 'T12:00:00'); const t = d.toLocaleDateString('fr-FR', opts || { weekday:'short', day:'numeric', month:'short' }).replace(/\./g, ''); return t.charAt(0).toUpperCase() + t.slice(1); }
 function matchHour(m){ return m[2] ? m[2].replace(':', 'h') : ''; }
 async function fillNextMatch(box, club, e){
@@ -5196,7 +5234,7 @@ async function renderHomeWeekend(){
         <div class="nx-vs">${team(m[3])}<div class="nx-x">VS</div>${team(m[4])}</div>
         ${m[5] ? `<a class="nx-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>${esc(pl.label)}</a>` : ''}
       </div>
-      ${show.length > 1 ? `<div class="wk-list">${show.slice(1).map((x, i)=>{ const mm = x.nm.m, opp = x.nm.home ? mm[4] : mm[3], oc = findTeamClub(opp);
+      ${show.length > 1 ? `<div class="wk-list">${show.slice(1).map((x, i)=>{ const mm = x.nm.m, opp = x.nm.home ? mm[4] : mm[3], oc = findTeamClub(opp, x.club);
         return `<button class="wk-row" data-wk="${i + 1}"><span class="wk-t">${esc(matchDay(mm, { weekday:'short' }))} ${esc(matchHour(mm))}</span><span class="wk-logos">${clubBadgeHTML(x.club, 28)}${clubBadgeHTML(oc || { name:opp, couleurs:'' }, 28)}</span><span class="wk-txt"><b>${esc(entryShort(x.e))}</b> · ${x.nm.home ? 'vs' : 'à'} ${esc(opp)}</span><i data-lucide="chevron-right" width="16" height="16"></i></button>`; }).join('')}</div>` : ''}
     </div>`;
   box.querySelectorAll('[data-wk]').forEach(el=> el.addEventListener('click', ev=>{ if(ev.target.closest('a')) return; const x = show[+el.dataset.wk]; openStanding(x.club, [x.e], entryTitle(x.e)); }));
@@ -5285,7 +5323,7 @@ async function teamMatches(e){
 }
 function matchCardBody(club, e, tm, idx){
   const m = tm.list[idx]; if(!m) return `<div class="mc-empty">Calendrier pas encore publié par la FFVolley.</div>`;
-  const home = tm.own.has(m[3]), opp = home ? m[4] : m[3], oc = findTeamClub(opp), played = !!m[6];
+  const home = tm.own.has(m[3]), opp = home ? m[4] : m[3], oc = findTeamClub(opp, club), played = !!m[6];
   const nextIdx = tm.list.findIndex(x=> !x[6] && x[1] >= todayISO());
   const tag = played ? (idx === nextIdx - 1 || (nextIdx < 0 && idx === tm.list.length - 1) ? 'Dernier match' : 'Match joué') : (idx === nextIdx ? 'Prochain match' : 'Match à venir');
   let mid = '';
