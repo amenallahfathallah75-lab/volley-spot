@@ -3081,10 +3081,18 @@ async function sbSetUser(user){
   loadMyClaims().then(()=>{ if(typeof renderAdminPanel==='function') renderAdminPanel(); });
 }
 if(SB_ON){
-  sb.auth.onAuthStateChange(async (event, session)=>{
+  /* Ne jamais attendre un appel Supabase dans ce rappel : il s'exécute pendant que la librairie
+     tient son verrou de session, et un appel (ex. lecture du profil) bloquerait tout au démarrage,
+     ce qui faisait croire à une déconnexion à chaque réouverture de l'appli. On diffère donc le travail. */
+  sb.auth.onAuthStateChange((event, session)=>{
     if(session && session.user && (!myProfile || myProfile.id !== session.user.id)){
-      await sbSetUser(session.user);
-      if(event === 'SIGNED_IN') showToast('Connecté, bienvenue ' + myProfile.name + ' !', 'check-circle');
+      const fresh = event === 'SIGNED_IN' && !myProfile;
+      setTimeout(async ()=>{
+        try{
+          await sbSetUser(session.user);
+          if(fresh) showToast('Connecté, bienvenue ' + myProfile.name + ' !', 'check-circle');
+        }catch(e){}
+      }, 0);
     }
     if(event === 'SIGNED_OUT'){ myProfile = null; myUid = null; IS_ADMIN = false; MY_CLAIMS = {}; renderProfileStats(); renderAccountActions(false); if(typeof renderAdminPanel==='function') renderAdminPanel(); }
   });
