@@ -4920,7 +4920,7 @@ function loadPouleCal(e){
     .then(r=> r.ok ? r.json() : { matches:[] }).then(j=> j.matches || []).catch(()=>{ delete POULE_CAL[k]; return []; });
   return POULE_CAL[k];
 }
-const GYM_STOP = new Set(['gymnase','gymnasium','gym','salle','salles','complexe','sportif','sportive','sport','sports','centre','halle','palais','omnisports','omnisport','cosec','espace','stade','des','de','du','la','le','les','et','d','l','municipal','municipale','multisports']);
+const GYM_STOP = new Set(['gymnase','gymnas','gymn','gymnasium','gym','salle','salles','complexe','sportif','sportive','sport','sports','centre','halle','palais','omnisports','omnisport','cosec','espace','stade','des','de','du','la','le','les','et','d','l','municipal','municipale','multisports']);
 function gymTokens(n){ return norm(n).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w=> w.length >= 2 && !GYM_STOP.has(w)); }
 /* Retrouve la salle dans l'appli (nom proche, la plus près du club) pour un itinéraire précis. */
 function findGymSpot(name, club){
