@@ -831,12 +831,14 @@
     .dt-search .search-row{ width:100%; max-width:440px; position:relative; }
     .dt-search .search-box{ padding:9px 14px; background:var(--bg-primary); }
     .dt-search .locate-btn{ width:42px; height:42px; }
-    .dt-add{ display:flex; align-items:center; gap:7px; height:42px; padding:0 16px; border:none; border-radius:12px; background:var(--accent); color:#fff;
+    .dt-add{ display:flex; align-items:center; gap:5px; height:42px; padding:0 16px; border:none; border-radius:12px; background:var(--accent); color:#fff;
       font-weight:700; font-size:14px; white-space:nowrap; }
     .dt-add:hover{ filter:brightness(.95); }
     .dt-add.on{ box-shadow:0 0 0 3px rgba(210,67,47,.25); }
     .dt-pro{ font-weight:600; font-size:14px; color:var(--accent-2); text-decoration:none; white-space:nowrap; }
     .dt-pro:hover{ text-decoration:underline; }
+    .dt-search .search-box{ min-width:0; } .dt-search .search-box input{ min-width:0; width:100%; }
+    .dt-search .locate-btn{ flex:none; }
     .dt-profile{ width:42px; height:42px; flex:none; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--text-hi);
       display:flex; align-items:center; justify-content:center; }
     .dt-profile.on{ border-color:var(--accent); color:var(--accent); }
@@ -853,6 +855,13 @@
     #app:has(#sheet.show) .map-topbar, #app:has(.view:not(#view-map).active) .map-topbar{ left:var(--panel-w); }
     #move-bar{ left:50% !important; }
   }
+  @media (min-width:1024px) and (max-width:1299px){
+    #desk-top{ gap:14px; padding:0 16px; }
+    .dt-link{ padding:3px 10px 0; font-size:14px; }
+    .dt-long{ display:none; }
+    .dt-brand span{ font-size:20px; }
+  }
+  @media (min-width:1024px) and (max-width:1149px){ .dt-search .locate-btn{ display:none; } }
 
   /* ===================== ACCUEIL V2 (essai, ?accueil=2) ===================== */
   #home-v2{ position:absolute; inset:0; z-index:1001; background:#E9EDF0; overflow-y:auto; display:none; -webkit-overflow-scrolling:touch; }
@@ -1443,7 +1452,7 @@
       <button class="dt-link" data-dt="favorites">Favoris <span class="dt-count" id="dt-fav-n" hidden>0</span></button>
     </nav>
     <div class="dt-search" id="dt-search"></div>
-    <button class="dt-add" data-dt="add"><i data-lucide="plus" width="16" height="16"></i>Ajouter un terrain</button>
+    <button class="dt-add" data-dt="add"><i data-lucide="plus" width="16" height="16"></i>Ajouter<span class="dt-long">un terrain</span></button>
     <a class="dt-pro" href="espace-clubs.html">Espace clubs</a>
     <button class="dt-profile" data-dt="profile" aria-label="Mon profil"><i data-lucide="user" width="20" height="20"></i></button>
   </header>
