@@ -808,6 +808,52 @@
     background:rgba(255,255,255,.97); color:var(--text-mid); font:600 13px Inter,system-ui,sans-serif; cursor:pointer; }
   #sheet-close-desktop:hover{ color:var(--text-hi); }
 
+  /* ===================== EN-TÊTE ORDINATEUR =====================
+     Sur grand écran, la navigation passe en haut (barre fixe) et la barre du bas disparaît ;
+     les filtres Tous / Club / Beach / Street / Green flottent sur la carte, en haut à gauche. */
+  #desk-top{ display:none; }
+  @media (min-width:1024px){
+    :root{ --top-h:66px; }
+    #desk-top{ display:flex; align-items:center; gap:22px; position:absolute; top:0; left:0; right:0; height:var(--top-h); z-index:1100;
+      padding:0 24px; box-sizing:border-box; background:#fff; border-bottom:1px solid var(--line); box-shadow:0 2px 12px rgba(24,43,46,.06); }
+    #desk-top button{ font-family:inherit; cursor:pointer; }
+    .dt-brand{ display:flex; align-items:center; gap:10px; border:none; background:none; padding:0; color:var(--text-hi); }
+    .dt-brand img{ border-radius:10px; }
+    .dt-brand span{ font:900 22px 'Archivo',sans-serif; } .dt-brand b{ color:var(--accent); font-weight:900; }
+    .dt-nav{ display:flex; align-items:stretch; height:100%; gap:2px; }
+    .dt-link{ display:flex; align-items:center; gap:8px; padding:3px 14px 0; border:none; border-bottom:3px solid transparent; background:none;
+      font-weight:600; font-size:15px; color:#3D4F52; }
+    .dt-link:hover{ color:var(--text-hi); }
+    .dt-link.on{ color:var(--accent); border-bottom-color:var(--accent); font-weight:700; }
+    .dt-count{ min-width:20px; height:20px; padding:0 6px; box-sizing:border-box; border-radius:99px; background:var(--bg-primary);
+      font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; color:var(--text-hi); }
+    .dt-search{ flex:1; display:flex; justify-content:flex-end; min-width:0; }
+    .dt-search .search-row{ width:100%; max-width:440px; position:relative; }
+    .dt-search .search-box{ padding:9px 14px; background:var(--bg-primary); }
+    .dt-search .locate-btn{ width:42px; height:42px; }
+    .dt-add{ display:flex; align-items:center; gap:7px; height:42px; padding:0 16px; border:none; border-radius:12px; background:var(--accent); color:#fff;
+      font-weight:700; font-size:14px; white-space:nowrap; }
+    .dt-add:hover{ filter:brightness(.95); }
+    .dt-add.on{ box-shadow:0 0 0 3px rgba(210,67,47,.25); }
+    .dt-pro{ font-weight:600; font-size:14px; color:var(--accent-2); text-decoration:none; white-space:nowrap; }
+    .dt-pro:hover{ text-decoration:underline; }
+    .dt-profile{ width:42px; height:42px; flex:none; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--text-hi);
+      display:flex; align-items:center; justify-content:center; }
+    .dt-profile.on{ border-color:var(--accent); color:var(--accent); }
+    #bottom-nav{ display:none !important; }
+    #view-map{ top:var(--top-h); }
+    .view:not(#view-map).active{ top:var(--top-h); bottom:0; }
+    #sheet{ top:var(--top-h); bottom:0; }
+    #home-v2, #landing-screen{ top:var(--top-h); }
+    .map-topbar{ top:0; left:0; width:auto; padding:16px; transition:left .25s ease; }
+    .map-topbar .brand-row{ display:none; }
+    .map-topbar .filter-row{ margin-top:0; display:inline-flex; flex-wrap:nowrap; gap:6px; padding:6px; border-radius:99px;
+      background:rgba(255,255,255,.97); box-shadow:0 6px 18px rgba(24,43,46,.15); }
+    .map-topbar .filter-row .chip{ border-color:transparent; }
+    #app:has(#sheet.show) .map-topbar, #app:has(.view:not(#view-map).active) .map-topbar{ left:var(--panel-w); }
+    #move-bar{ left:50% !important; }
+  }
+
   /* ===================== ACCUEIL V2 (essai, ?accueil=2) ===================== */
   #home-v2{ position:absolute; inset:0; z-index:1001; background:#E9EDF0; overflow-y:auto; display:none; -webkit-overflow-scrolling:touch; }
   #home-v2.show{ display:block; }
@@ -858,10 +904,47 @@
   .home-fav-actions .main{ background:#1E3550; color:#fff; border-color:#1E3550; }
   .home-empty{ background:#fff; border-radius:18px; padding:22px 18px; text-align:center; color:var(--text-mid); font-size:14px; }
   .home-empty b{ display:block; color:#182B2E; font-size:16px; margin-bottom:6px; }
+  /* Accueil sur ordinateur : page large en grille (bannière, catégories sur toute la largeur,
+     puis deux panneaux : favoris à gauche, week-end club + espace clubs à droite).
+     Les colonnes .home-col-l / .home-col-r sont créées par le script ; sur téléphone elles
+     sont « transparentes » (display:contents), l'ordre d'origine ne change pas. */
+  .home-col-l, .home-col-r{ display:contents; }
   @media (min-width:1024px){
-    #home-v2{ background:rgba(233,237,240,.86); backdrop-filter:blur(6px); }
-    #home-v2 > *{ max-width:560px; margin-left:auto; margin-right:auto; }
-    .home-hero{ border-radius:0 0 28px 28px; }
+    #home-v2.show{ display:grid; }
+    #home-v2{ background:#E9EDF0; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); column-gap:24px; align-content:start; align-items:start;
+      grid-template-areas:"hero hero" "id id" "install install" "rounds rounds" "colL colR" "foot foot";
+      padding:24px max(32px, calc((100% - 1180px) / 2)) 0; box-sizing:border-box; }
+    #home-v2 > *{ max-width:none; margin-left:0; margin-right:0; }
+    #home-v2::after{ content:""; grid-area:foot; height:40px; }
+    .home-hero{ grid-area:hero; height:280px; border-radius:28px; clip-path:none; }
+    .home-hello{ bottom:30px; left:40px; font-size:52px; }
+    .home-account{ display:none; }
+    .home-id{ grid-area:id; padding:0 4px; margin-top:20px; }
+    .home-id .home-logo{ width:84px; height:84px; border-radius:20px; }
+    .home-id .home-name{ font-size:30px; }
+    .home-install{ grid-area:install; }
+    .home-rounds-wrap{ grid-area:rounds; margin-top:18px; background:#fff; border-radius:22px; box-shadow:0 4px 14px rgba(24,43,46,.06); }
+    .home-rounds{ justify-content:space-between; overflow:visible; padding:22px 28px 18px; -webkit-mask-image:none; mask-image:none; }
+    .home-round{ width:96px; }
+    .home-round .ring{ width:84px; height:84px; } .home-round .disc{ width:66px; height:66px; font-size:30px; }
+    .home-round:hover .ring{ border-color:var(--accent); }
+    .hr-next, .hr-track{ display:none !important; }
+    .home-col-l{ grid-area:colL; display:block; margin-top:22px; background:#fff; border-radius:22px; box-shadow:0 4px 14px rgba(24,43,46,.06); padding:22px 26px 26px; }
+    .home-col-r{ grid-area:colR; display:flex; flex-direction:column; gap:18px; margin-top:22px; min-width:0; }
+    .home-col-l .home-sec-title{ padding:0 0 12px; }
+    .home-col-l .home-tabs{ padding:0 0 4px; }
+    .home-tab{ background:#EEF1F4; } .home-tab.active{ background:#1E3550; color:#fff; box-shadow:none; } .home-tab.active .n{ background:rgba(255,255,255,.22); }
+    .home-col-l .home-fav-list{ padding:16px 0 0; display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; align-content:start; }
+    .home-fav, .home-fav-list .home-empty{ background:#F4F6F8; box-shadow:none; border:1px solid #E6EAEE; }
+    .home-fav-list .home-empty{ grid-column:1 / -1; }
+    #home-weekend{ background:#fff; border-radius:22px; box-shadow:0 4px 14px rgba(24,43,46,.06); padding:0 22px 22px; }
+    #home-weekend:empty{ display:none; }
+    #home-weekend .wk-head{ padding:22px 0 12px; }
+    #home-weekend .wk-wrap{ padding:0; }
+    #home-weekend .wk-sum{ margin:0; width:100%; background:#F4F6F8; box-shadow:none; }
+    #home-weekend .home-empty{ margin:0 !important; background:#F4F6F8; }
+    #home-weekend .wk-list{ background:#F4F6F8; box-shadow:none; }
+    .home-col-r .home-club-cta{ margin:0; }
   }
   .club-right{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex:none; }
   .club-fav-btn{ width:40px; height:40px; border-radius:12px; border:1px solid var(--line); background:var(--bg-card-hi); color:var(--text-mid);
@@ -1348,6 +1431,22 @@
       </div>
     </div>
   </div>
+
+  <!-- ===================== EN-TÊTE ORDINATEUR (≥ 1024 px) ===================== -->
+  <header id="desk-top" aria-label="Navigation principale">
+    <button class="dt-brand" data-dt="home" aria-label="Accueil VolleySpot"><img src="icons/icon-192.png" alt="" width="38" height="38"><span>Volley<b>Spot</b></span></button>
+    <nav class="dt-nav">
+      <button class="dt-link" data-dt="map">Carte</button>
+      <button class="dt-link" data-dt="clubs">Clubs</button>
+      <button class="dt-link" data-dt="tournois">Tournois</button>
+      <button class="dt-link" data-dt="jeunes">Jeunes</button>
+      <button class="dt-link" data-dt="favorites">Favoris <span class="dt-count" id="dt-fav-n" hidden>0</span></button>
+    </nav>
+    <div class="dt-search" id="dt-search"></div>
+    <button class="dt-add" data-dt="add"><i data-lucide="plus" width="16" height="16"></i>Ajouter un terrain</button>
+    <a class="dt-pro" href="espace-clubs.html">Espace clubs</a>
+    <button class="dt-profile" data-dt="profile" aria-label="Mon profil"><i data-lucide="user" width="20" height="20"></i></button>
+  </header>
 
   <!-- ===================== BOTTOM NAV ===================== -->
   <div id="bottom-nav">
@@ -5262,7 +5361,7 @@ async function loadStandingsMany(list){
   }catch(e){}
 }
 /* ---- Accueil : « Le week-end club » (le prochain match en grand + la suite) ---- */
-let weekendToken = 0, weekendOpen = false, weekendTip = false;
+let weekendToken = 0, weekendOpen = !!(window.matchMedia && window.matchMedia('(min-width:1024px)').matches), weekendTip = false;
 function wkHead(toggle){
   return `<div class="wk-head"><div class="home-sec-title">Le week-end club</div>
     <button class="wk-info" id="wk-info" aria-label="C'est quoi « Le week-end club » ?"><i data-lucide="info" width="16" height="16"></i></button>
@@ -6360,6 +6459,63 @@ function clubPageUrl(c){ return new URL('club/' + clubSlug(c) + '.html', locatio
   })();
 })();
 
+
+/* ===================== EN-TÊTE ORDINATEUR ===================== */
+(function(){
+  const top = document.getElementById('desk-top'); if(!top) return;
+  const mq = window.matchMedia('(min-width:1024px)');
+  const searchRow = document.querySelector('.map-topbar .search-row');
+  const searchHome = searchRow ? searchRow.parentElement : null;
+  const searchAnchor = searchRow ? searchRow.nextElementSibling : null;
+  function placeSearch(){
+    if(!searchRow) return;
+    if(mq.matches){ if(searchRow.parentElement !== document.getElementById('dt-search')) document.getElementById('dt-search').appendChild(searchRow); }
+    else if(searchRow.parentElement !== searchHome){ searchHome.insertBefore(searchRow, searchAnchor); }
+  }
+  placeSearch();
+  if(mq.addEventListener) mq.addEventListener('change', ()=>{ placeSearch(); setTimeout(()=> map.invalidateSize(), 60); });
+  /* Accueil : colonnes gauche (favoris) et droite (week-end club, espace clubs). */
+  const hv = document.getElementById('home-v2'), wk = document.getElementById('home-weekend');
+  const hTitle = hv && hv.querySelector(':scope > .home-sec-title'), hTabs = hv && hv.querySelector(':scope > .home-tabs'),
+        hFavs = hv && hv.querySelector(':scope > .home-fav-list'), hCta = hv && hv.querySelector(':scope > .home-club-cta');
+  let colL = null, colR = null;
+  if(hv && wk && hTitle && hTabs && hFavs){
+    colR = document.createElement('div'); colR.className = 'home-col-r'; wk.before(colR); colR.appendChild(wk);
+    colL = document.createElement('div'); colL.className = 'home-col-l'; colR.after(colL); colL.append(hTitle, hTabs, hFavs);
+  }
+  function placeCta(){ if(!colL || !hCta) return; if(mq.matches) colR.appendChild(hCta); else colL.after(hCta); }
+  placeCta(); if(mq.addEventListener) mq.addEventListener('change', placeCta);
+  const leave = ()=>{ hideHome(); hideLandingScreen(); };
+  const ACT = {
+    home: ()=> showHome(),
+    map: ()=>{ leave(); switchView('map'); },
+    clubs: ()=> homeGo('club'),
+    tournois: ()=> homeGo('tournois'),
+    jeunes: ()=> homeGo('jeunes'),
+    favorites: ()=>{ leave(); switchView('favorites'); },
+    add: ()=>{ leave(); switchView('add'); },
+    profile: ()=>{ leave(); switchView('profile'); if(!myProfile && typeof openProfileModal === 'function') setTimeout(()=> openProfileModal(), 250); },
+  };
+  top.querySelectorAll('[data-dt]').forEach(b=> b.addEventListener('click', ()=>{ const f = ACT[b.dataset.dt]; if(f) f(); sync(); }));
+  function current(){
+    const shown = id => { const e = document.getElementById(id); return e && e.classList.contains('show'); };
+    if(shown('youth-backdrop')) return 'jeunes';
+    if(shown('tourn-backdrop')) return 'tournois';
+    if(shown('home-v2') || document.documentElement.classList.contains('vs-boot-home')) return 'home';
+    const v = document.querySelector('.view.active:not(#view-map)');
+    return v ? v.id.replace('view-','') : 'map';
+  }
+  function sync(){
+    const c = current();
+    top.querySelectorAll('[data-dt]').forEach(b=> b.classList.toggle('on', b.dataset.dt === c));
+    const n = document.getElementById('dt-fav-n');
+    if(n && typeof favorites !== 'undefined'){ const k = favorites.size; n.textContent = k; n.hidden = !k; }
+  }
+  const obs = new MutationObserver(sync);
+  document.querySelectorAll('.view, #home-v2, #youth-backdrop, #tourn-backdrop').forEach(el=> obs.observe(el, { attributes:true, attributeFilter:['class'] }));
+  obs.observe(document.documentElement, { attributes:true, attributeFilter:['class'] });
+  sync(); setInterval(sync, 3000);
+})();
 })();
 </script>
 <script>
