@@ -1346,7 +1346,7 @@
       </div>
       <div class="profile-note">
         Nécessaire pour signaler ta présence ou discuter avec les autres joueurs.
-        <span id="profile-note-mode">Ce n'est pas un compte sécurisé (pas de mot de passe) — juste ton identité sur cet appareil.</span>
+        <span id="profile-note-mode">Ce n'est pas un compte sécurisé (pas de mot de passe) : c'est ton identité sur cet appareil.</span>
       </div>
       <div id="google-login-block" style="display:none;">
         <button type="button" id="google-login-btn" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:14px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:15px;color:#1f1f1f;cursor:pointer;">
@@ -1982,7 +1982,7 @@ let spots = [
     id:'s26', name:'Cité Universitaire — Green', address:'17 Bd Jourdan', city:'Paris 14e',
     latitude:48.8197, longitude:2.3381, type_surface:'herbe', has_net:false, has_lighting:false,
     is_free:true, photo_url:null,
-    checkins:[], seedCheckins:[], info_note:'Grandes pelouses du parc de la Cité internationale universitaire, ouvertes au public : idéal pour le green volley (prévois ton filet).'
+    checkins:[], seedCheckins:[], info_note:'Grandes pelouses du parc de la Cité internationale universitaire, ouvertes au public, où l'on peut jouer au green volley (prévois ton filet).'
   },
 ];
 
@@ -3702,14 +3702,14 @@ async function doCheckin(spot, count){
     if(error){ showToast('Check-in impossible, réessaie', 'alert-triangle'); return; }
     userCheckinsCount++;
     await loadSpotCheckins(spot); renderCheckinRow(spot);
-    showToast(count>1 ? `Check-in enregistré pour ${count} personnes !` : 'Check-in enregistré, à tout de suite sur le terrain !', 'check-circle');
+    showToast(count>1 ? `Check-in enregistré pour ${count} personnes` : 'Check-in enregistré, à tout de suite sur le terrain', 'check-circle');
     return;
   }
   const entry = { timestamp: Date.now(), count: count, uid: myUid };
   spot.checkins = [entry, ...(spot.checkins||[])];
   userCheckinsCount++;
   renderCheckinRow(spot);
-  showToast(count>1 ? `Check-in enregistré pour ${count} personnes !` : 'Check-in enregistré, à tout de suite sur le terrain !', 'check-circle');
+  showToast(count>1 ? `Check-in enregistré pour ${count} personnes` : 'Check-in enregistré, à tout de suite sur le terrain', 'check-circle');
   await saveSpotCheckins(spot);
 }
 
@@ -3812,7 +3812,7 @@ async function toggleSessionParticipation(spot, sessionId){
   if(SB_ON){
     const mine = session.participants.some(isMine);
     if(mine){ await sb.from('session_participants').delete().eq('session_id', session.id).eq('user_id', myUid); showToast('Tu ne participes plus à cette session', 'x-circle'); }
-    else{ await sb.from('session_participants').insert({ session_id: session.id }); trackEvent('session_join'); showToast('Tu es inscrit à la session !', 'check-circle'); }
+    else{ await sb.from('session_participants').insert({ session_id: session.id }); trackEvent('session_join'); showToast('Tu es inscrit à la session', 'check-circle'); }
     await loadSpotSessions(spot); renderSessionsList(spot); return;
   }
   const idx = session.participants.findIndex(p=>p.email === myProfile.email);
@@ -3821,7 +3821,7 @@ async function toggleSessionParticipation(spot, sessionId){
     showToast('Tu ne participes plus à cette session', 'x-circle');
   }else{
     session.participants.push({ name: myProfile.name, email: myProfile.email });
-    showToast('Tu es inscrit à la session !', 'check-circle');
+    showToast('Tu es inscrit à la session', 'check-circle');
   }
   renderSessionsList(spot);
   await saveSpotSessions(spot);
@@ -3859,7 +3859,7 @@ document.getElementById('session-create-confirm').addEventListener('click', asyn
       const { data, error } = await sb.from('sessions').insert({ spot_id: spot.id, starts_at: starts.toISOString() }).select('id').single();
       if(error){ errEl.textContent = 'Création impossible : ' + error.message; return; }
       await sb.from('session_participants').insert({ session_id: data.id });
-      closeSessionCreateModal(); trackEvent('session_create'); showToast('Session créée !', 'check-circle');
+      closeSessionCreateModal(); trackEvent('session_create'); showToast('Session créée', 'check-circle');
       await loadSpotSessions(spot); renderSessionsList(spot); return;
     }
     const session = {
@@ -3871,7 +3871,7 @@ document.getElementById('session-create-confirm').addEventListener('click', asyn
     spot.sessions.push(session);
     spot.sessions.sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time));
     closeSessionCreateModal();
-    showToast('Session créée !', 'check-circle');
+    showToast('Session créée', 'check-circle');
     renderSessionsList(spot);
     await saveSpotSessions(spot);
   });
@@ -4830,7 +4830,7 @@ function openClaimForm(club){
     if(error){ document.getElementById('claim-err').textContent = /duplicate|unique/i.test(error.message) ? 'Tu as déjà fait une demande pour ce club.' : 'Envoi impossible : ' + error.message; return; }
     MY_CLAIMS[rawClubId(club)] = 'pending'; trackEvent('claim');
     try{ sb.functions.invoke('notify-claim', { body:{ clubName: club.name } }).catch(()=>{}); }catch(e){}
-    closeClubAdmin(); showToast('Demande envoyée, merci !', 'check-circle'); openClubFromMap(club);
+    closeClubAdmin(); showToast('Demande envoyée, merci', 'check-circle'); openClubFromMap(club);
   });
 }
 function openEditForm(club){
@@ -4840,7 +4840,7 @@ function openEditForm(club){
   openClubAdmin('Fiche de ' + club.name, `
     <div style="font-size:12.5px;color:var(--text-mid)">Fiche complétée à <b id="cd-pct">${cp0.pct} %</b></div>
     <div class="cd-progress"><i id="cd-bar" style="width:${cp0.pct}%"></i></div>
-    <div id="cd-missing" style="font-size:11.5px;color:var(--text-mid);min-height:14px;">${cp0.missing.length ? 'À compléter : ' + esc(cp0.missing.join(', ')) : 'Bravo, la fiche est complète !'}</div>
+    <div id="cd-missing" style="font-size:11.5px;color:var(--text-mid);min-height:14px;">${cp0.missing.length ? 'À compléter : ' + esc(cp0.missing.join(', ')) : 'Fiche complète'}</div>
     <label>Logo du club</label>
     <div class="cd-logo-row">
       <div class="cd-logo-prev" id="cd-logo-prev" style="${(d.logo||club.logo) ? `background-image:url('${esc(d.logo||club.logo)}')` : ''}"></div>
@@ -4871,7 +4871,7 @@ function openEditForm(club){
   const collect = ()=>{ const r = { logo:newLogo }; TXT.forEach(k=>{ r[k] = document.getElementById('cd-'+k).value.trim() || null; }); return r; };
   const refreshPct = ()=>{ const cp = clubCompletion(collect());
     document.getElementById('cd-pct').textContent = cp.pct + ' %'; document.getElementById('cd-bar').style.width = cp.pct + '%';
-    document.getElementById('cd-missing').textContent = cp.missing.length ? 'À compléter : ' + cp.missing.join(', ') : 'Bravo, la fiche est complète !'; };
+    document.getElementById('cd-missing').textContent = cp.missing.length ? 'À compléter : ' + cp.missing.join(', ') : 'Fiche complète'; };
   document.getElementById('clubadmin-body').addEventListener('input', refreshPct);
   const del = document.getElementById('cd-logo-del');
   if(del) del.addEventListener('click', e=>{ e.preventDefault(); newLogo = null; document.getElementById('cd-logo-prev').style.backgroundImage = ''; refreshPct(); });
@@ -5201,7 +5201,7 @@ function openTournForm(club, t){
       if(oldPoster && oldPoster !== row.poster_url) removeTournPoster(oldPoster);
       TOURNAMENTS = TOURNAMENTS.filter(x=> x.id !== res.data.id).concat(res.data).sort((a,b)=> a.start_date < b.start_date ? -1 : 1);
       if(!t.id) trackEvent('tourn_add');
-      showToast(t.id ? 'Tournoi mis à jour' : 'Tournoi publié !');
+      showToast(t.id ? 'Tournoi mis à jour' : 'Tournoi publié');
       openTournament(res.data.id);
     }catch(e){
       btn.disabled = false; btn.textContent = t.id ? 'Enregistrer' : 'Publier le tournoi';
@@ -5952,7 +5952,7 @@ document.getElementById('btn-gps').addEventListener('click', ()=>{
   navigator.geolocation.getCurrentPosition(pos=>{
     newSpotCoords = { lat:pos.coords.latitude, lng:pos.coords.longitude };
     status.textContent = `Position détectée : ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
-  }, ()=>{ status.textContent = "Impossible d'obtenir la position — sélectionne un terrain existant sur la carte."; });
+  }, ()=>{ status.textContent = "Impossible d'obtenir la position. Sélectionne un terrain existant sur la carte."; });
 });
 
 function handlePhotoChange(e){
@@ -5992,13 +5992,13 @@ document.getElementById('btn-submit-spot').addEventListener('click', async ()=>{
     const ok = await saveUserSpot(spot);
     if(!ok){ showToast('Envoi impossible, réessaie','alert-triangle'); return; }
     addedSpotsCount++;
-    showToast('Merci ! Le terrain sera visible après validation.','check-circle');
+    showToast('Merci, le terrain sera visible après validation.','check-circle');
     switchView('map');
   }else{
     spots.push(spot);
     addedSpotsCount++;
     renderMarkers();
-    showToast('Terrain publié avec succès !','check-circle');
+    showToast('Terrain publié','check-circle');
     switchView('map');
     map.flyTo([spot.latitude, spot.longitude], 12, { duration:0.9 });
     saveUserSpot(spot);
