@@ -1773,8 +1773,8 @@ function nationalLevelClass(l){
 
 /* Pastille de catégorie : balle de volley à la couleur du niveau + symbole du genre.
    Familles : Pro/Élite violet · National or · Régional bleu · Départemental vert · Jeunes orange (plus foncé = plus haut). */
-const LV_CARD = { pro:'#4C1D95', eli:'#6D28D9', n2:'#8A6508', n3:'#A87A1E', pn:'#1D4ED8', r1:'#2563EB', r2:'#3B7BD4', dep:'#15803D', j1:'#9A3412', j2:'#C2410C', j3:'#D9560F', j4:'#E06A1B', j5:'#E4801F', x:'#5D6B66' };
-const LV_COLORS = { pro:'#4C1D95', eli:'#7C3AED', n2:'#B8860B', n3:'#E0A93B', pn:'#1D4ED8', r1:'#3B82F6', r2:'#7DB3F7', dep:'#16A34A', j1:'#C2410C', j2:'#EA580C', j3:'#F97316', j4:'#FB923C', j5:'#FDBA74', x:'#8A9A94' };
+const LV_CARD = { pro:'#4C1D95', eli:'#6D28D9', n2:'#8A6508', n3:'#9F1239', pn:'#1D4ED8', r1:'#2563EB', r2:'#3B7BD4', dep:'#15803D', j1:'#9A3412', j2:'#C2410C', j3:'#D9560F', j4:'#E06A1B', j5:'#E4801F', x:'#5D6B66' };
+const LV_COLORS = { pro:'#4C1D95', eli:'#7C3AED', n2:'#B8860B', n3:'#9F1239', pn:'#1D4ED8', r1:'#3B82F6', r2:'#7DB3F7', dep:'#16A34A', j1:'#C2410C', j2:'#EA580C', j3:'#F97316', j4:'#FB923C', j5:'#FDBA74', x:'#8A9A94' };
 function catInfo(label){
   let l = String(label || '').toUpperCase().trim(), g = '';
   let m = /^(N[23])([MF])\b/.exec(l); if(m){ return { k: m[1].toLowerCase(), t: m[1], g: m[2] }; }
