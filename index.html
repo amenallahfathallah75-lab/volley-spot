@@ -5346,7 +5346,7 @@ async function fillNextMatch(box, club, e){
   };
   const draw = ()=>{
     const m = tm.list[idx], nm = { m, own: tm.own, home: tm.own.has(m[3]) }, played = !!m[6];
-    const lab = played ? (idx === (nextIdx < 0 ? tm.list.length : nextIdx) - 1 ? 'Dernier match' : 'Résultat') : (idx === nextIdx ? 'Prochain match' : 'Match à venir');
+    const lab = played ? (idx === (nextIdx < 0 ? tm.list.length : nextIdx) - 1 ? 'Dernier match' : 'Résultat') : (idx === nextIdx ? 'Prochain match' : (m[1] < iso ? 'Score à venir' : 'Match à venir'));
     const score = played ? (/^\d+$/.test(m[6]) && /^\d+$/.test(m[7]) ? `${m[6]} – ${m[7]}` : 'Forfait') : 'VS';
     const pl = !played && m[5] ? matchPlace(club, nm) : null;
     const n = tm.list.length;
