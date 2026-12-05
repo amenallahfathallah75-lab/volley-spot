@@ -720,6 +720,47 @@
   .nx-ar{ flex:none; width:28px; height:28px; border:none; border-radius:50%; background:rgba(255,255,255,.18); color:#fff; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
   .nx-ar:disabled{ opacity:.3; cursor:default; }
   .nx-x.nx-sc{ font-size:15px; color:#fff; white-space:nowrap; }
+  .cs-banner{ --cs-bg:#1F3D63; background:var(--cs-bg); color:#fff; margin:-16px -18px 12px; padding:18px 18px 16px; border-radius:22px 22px 0 0; transition:background .3s; }
+  .cs-top{ display:flex; gap:12px; align-items:center; }
+  .cs-top .club-badge, .cs-top > div:first-child{ flex:none; }
+  .cs-id{ flex:1; min-width:0; }
+  .cs-banner .sheet-title{ color:#fff; font-size:21px; }
+  .cs-sub{ display:flex; align-items:center; gap:4px; font-size:13px; color:rgba(255,255,255,.8); margin-top:2px; }
+  .cs-banner .cat-row{ margin-top:12px; }
+  .cs-banner .cat-pill{ background:transparent; color:#fff; border-color:rgba(255,255,255,.55); }
+  .cs-banner .cat-pill.tap{ box-shadow:none; }
+  .cs-banner .cat-pill.national{ background:#FBEFE6; border-color:#FBEFE6; color:#B45309; }
+  .cs-acts{ display:flex; gap:8px; margin-bottom:12px; }
+  .cs-act{ flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; background:var(--bg-primary); border:1px solid var(--line); border-radius:14px; padding:9px 2px; font-family:inherit; font-weight:700; font-size:11.5px; color:var(--text-mid); text-decoration:none; cursor:pointer; }
+  .cs-act i, .cs-act svg{ color:var(--accent-2,#1E5E57); }
+  .cs-tabs{ display:flex; background:var(--bg-primary); border:1px solid var(--line); border-radius:14px; padding:4px; margin-bottom:12px; position:sticky; top:0; z-index:4; }
+  .cs-tab{ flex:1; border:0; background:none; padding:9px 0; border-radius:10px; font-family:inherit; font-weight:700; font-size:13px; color:var(--text-low); cursor:pointer; }
+  .cs-tab.on{ background:#fff; color:var(--text-high); box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .cs-h{ font-size:12px; font-weight:700; color:var(--text-low); text-transform:uppercase; letter-spacing:.06em; margin:2px 0 8px; }
+  .cs-row{ display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 11px; margin-bottom:8px; text-decoration:none; color:inherit; font:inherit; text-align:left; cursor:default; }
+  a.cs-row, button.cs-row{ cursor:pointer; }
+  .cs-ic{ color:var(--accent-2,#1E5E57); flex:none; }
+  .cs-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .cs-txt b{ font-size:13.5px; overflow-wrap:anywhere; } .cs-txt b em{ font-style:normal; font-weight:600; color:var(--text-low); font-size:11.5px; }
+  .cs-txt span{ font-size:12px; color:var(--text-mid); }
+  .cs-go{ flex:none; display:inline-flex; align-items:center; gap:5px; background:var(--accent,#D2432F); color:#fff; border-radius:99px; padding:7px 11px; font-size:12.5px; font-weight:700; text-decoration:none; white-space:nowrap; }
+  .cs-team .cat-pill{ flex:none; }
+  .cs-link{ display:flex; align-items:center; justify-content:center; gap:4px; width:100%; border:0; background:none; padding:8px 0; color:var(--accent-2,#1E5E57); font-family:inherit; font-weight:700; font-size:13px; text-decoration:none; cursor:pointer; }
+  .cs-empty{ font-size:13px; color:var(--text-mid); padding:6px 2px 4px; }
+  .cs-warn{ display:flex; gap:6px; align-items:center; font-size:12px; color:var(--sable); margin-top:4px; }
+  .cs-pane[hidden]{ display:none; }
+  .cs-pane .module{ margin-top:10px; }
+  .cwm-card{ --cwm-bg:#1F3D63; background:var(--cwm-bg); color:#fff; border-radius:14px; padding:9px 11px 10px; margin-bottom:8px; cursor:pointer; }
+  .cwm-top{ display:flex; align-items:baseline; gap:8px; }
+  .cwm-lab{ font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:rgba(255,255,255,.75); }
+  .cwm-when{ margin-left:auto; font:800 13.5px Archivo,sans-serif; white-space:nowrap; }
+  .cwm-vs{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:6px; margin-top:8px; }
+  .cwm-t{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .cwm-t.r{ flex-direction:row-reverse; text-align:right; }
+  .cwm-t span{ font-size:12.5px; font-weight:600; line-height:1.2; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .cwm-t.me span{ font-weight:800; }
+  .cwm-t > div{ flex:none; }
+  .cwm-x{ font:800 12.5px Archivo,sans-serif; color:rgba(255,255,255,.7); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
   .rk-upd{ font-size:11.5px; color:var(--text-low); text-align:center; margin-top:10px; }
@@ -4276,8 +4317,9 @@ async function addNearbyTransport(obj){
   const box = document.createElement('div');
   box.className = 'module'; box.id = 'transport-module';
   box.innerHTML = `<div class="module-title"><i data-lucide="train-front" width="14" height="14"></i> Transports à proximité</div><div class="tr-list" style="color:var(--text-mid);font-size:13px;">Recherche des stations…</div>`;
+  const gp = sheetEl.querySelector('#cs-pane-gym');
   const anchor = body.querySelector('.action-row:last-of-type') || body.querySelector('#admin-bar');
-  if(anchor && anchor.parentNode === body) body.insertBefore(box, anchor); else body.appendChild(box);
+  if(gp) gp.appendChild(box); else if(anchor && anchor.parentNode === body) body.insertBefore(box, anchor); else body.appendChild(box);
   refreshIcons();
   const lat = +obj.latitude, lon = +obj.longitude, key = lat.toFixed(4) + ',' + lon.toFixed(4);
   let list = TR_NEAR_CACHE.get(key);
@@ -4482,77 +4524,98 @@ function renderClubs(keepPage){
    sans changer de vue — même mécanisme que sheetSpotHTML/openSheet. */
 function clubSheetHTML(club){
   const cats = pouleLabels(club.categories);
-  const gym = club.homeGym;
   const gyms = dedupeGyms(club.gymsList);
   const isFav = favorites.has(club.id);
   const phone = club.contact_phone ? String(club.contact_phone).replace(/[^0-9+]/g,'') : '';
+  const acc = typeof CLUB_ACCENT[club.id] === 'string' ? CLUB_ACCENT[club.id] : '#1F3D63';
+  const act = (id, icon, label, href)=> href
+    ? `<a class="cs-act" href="${href}" ${id ? `id="${id}"` : ''}><i data-lucide="${icon}" width="19" height="19"></i><span>${label}</span></a>`
+    : `<button class="cs-act" type="button" id="${id}"><i data-lucide="${icon}" width="19" height="19"></i><span>${label}</span></button>`;
+  const info = (icon, a, b, href)=> `<${href ? `a href="${href}" target="${href.startsWith('http') ? '_blank' : '_self'}" rel="noopener"` : 'div'} class="cs-row"><i data-lucide="${icon}" width="18" height="18" class="cs-ic"></i><div class="cs-txt"><b>${a}</b><span>${b}</span></div></${href ? 'a' : 'div'}>`;
   return `
     <div class="sheet-handle"></div>
     <div class="sheet-body">
-      <div class="sheet-head">
-        <div style="display:flex;gap:12px;align-items:center;">
-          ${clubBadgeHTML(club, 52)}
-          <div>
-            <div class="sheet-title">${club.name}</div>
-            <div class="sheet-sub"><i data-lucide="map-pin" width="13" height="13"></i>${club.city}${club.postcode?' ('+club.postcode+')':''}</div>
+      <div class="cs-banner" id="cs-banner" style="--cs-bg:${acc}">
+        <div class="cs-top">
+          ${clubBadgeHTML(club, 58)}
+          <div class="cs-id">
+            <div class="sheet-title">${esc(club.name)}</div>
+            <div class="cs-sub"><i data-lucide="map-pin" width="13" height="13"></i>${esc(club.city)}${club.postcode?' ('+esc(club.postcode)+')':''} · ${esc(club.gender||'')}</div>
           </div>
+          <button class="fav-btn ${isFav?'active':''}" id="sheet-fav-btn" aria-label="Favori"><i data-lucide="star" width="18" height="18" ${isFav?'fill="currentColor"':''}></i></button>
         </div>
-        <button class="fav-btn ${isFav?'active':''}" id="sheet-fav-btn" aria-label="Favori"><i data-lucide="star" width="18" height="18" ${isFav?'fill="currentColor"':''}></i></button>
+        ${cats.length ? `<div class="cat-row">${cats.map(cat=>`<div class="cat-pill ${isNationalLabel(cat)?'national '+nationalLevelClass(cat):''}">${cat}</div>`).join('')}</div>` : ''}
       </div>
 
-      <div class="badge-row">
-        <div class="badge"><i data-lucide="badge-check" width="13" height="13"></i> FFVolley</div>
-        <div class="badge">Dép. ${club.dep||'—'}</div>
-        <div class="badge">${club.gender}</div>
+      <div class="cs-acts">
+        ${act('btn-club-itinerary', 'navigation', 'Itinéraire')}
+        ${phone ? act('', 'phone', 'Appeler', 'tel:' + esc(phone)) : ''}
+        ${club.contact_email ? act('', 'mail', 'Écrire', 'mailto:' + esc(club.contact_email)) : ''}
+        ${act('btn-club-share', 'share-2', 'Partager')}
       </div>
 
-      <div class="cat-row" style="margin-top:2px;">
-        ${cats.length ? cats.map(cat=>`<div class="cat-pill ${isNationalLabel(cat)?'national '+nationalLevelClass(cat):''}">${cat}</div>`).join('') : `<div class="cat-pill">Catégorie non renseignée</div>`}
+      <div class="cs-tabs" role="tablist">
+        <button class="cs-tab on" data-tab="m" role="tab">Matchs</button>
+        <button class="cs-tab" data-tab="e" role="tab">Équipes</button>
+        <button class="cs-tab" data-tab="g" role="tab">Gymnases</button>
+        <button class="cs-tab" data-tab="i" role="tab">Infos</button>
       </div>
 
-      <div class="module cwk" id="club-wk" style="display:none"></div>
+      <div class="cs-pane" data-pane="m"><div id="club-wk"><div class="cs-empty">Chargement des matchs…</div></div></div>
 
-      ${gym ? `
-      <div class="module">
-        <div class="module-title"><i data-lucide="building-2" width="14" height="14"></i> ${gyms.length>1 ? 'Gymnases' : 'Gymnase'}</div>
-        <div class="practical-row">
-          ${gyms.map((g,i)=>`<div class="line"><i data-lucide="${i===0?'map-pin':'circle-dot'}" width="13" height="13"></i><span>${i===0&&gyms.length>1?'<b>Salle principale</b> · ':''}${g.name}${g.address ? ' — ' + g.address : ''}, ${g.city}</span></div>`).join('')}
-          ${club.geo_approx ? `<div class="line" style="color:var(--sable)"><i data-lucide="alert-triangle" width="13" height="13"></i>${approxText(club)}</div>` : ''}
-        </div>
-      </div>` : ''}
-      ${(phone || club.contact_email) ? `
-      <div class="module">
-        <div class="module-title"><i data-lucide="message-square" width="14" height="14"></i> Contacter le club</div>
-        <div class="action-row" style="margin-top:0;">
-          ${club.contact_email ? `<a class="btn-ghost" style="flex:1;justify-content:center;text-decoration:none;" href="mailto:${esc(club.contact_email)}"><i data-lucide="mail" width="16" height="16"></i> Écrire</a>` : ''}
-          ${phone ? `<a class="btn-ghost" style="flex:1;justify-content:center;text-decoration:none;" href="tel:${esc(phone)}"><i data-lucide="phone" width="16" height="16"></i> Appeler</a>` : ''}
-        </div>
-      </div>` : ''}
+      <div class="cs-pane" data-pane="e" hidden><div id="club-teams">
+        <div class="cs-h">Catégories</div>
+        ${cats.length ? `<div class="cat-row" style="margin-top:0">${cats.map(cat=>`<div class="cat-pill ${isNationalLabel(cat)?'national '+nationalLevelClass(cat):''}">${cat}</div>`).join('')}</div>` : '<div class="cs-empty">Catégories non renseignées.</div>'}
+      </div>
+      <a class="cs-link" href="${ffvResultsUrl(club.id, true)}" target="_blank" rel="noopener">Tous les classements sur le site de la FFVolley <i data-lucide="external-link" width="13" height="13"></i></a></div>
 
-      <div class="module">
-        <div class="module-title"><i data-lucide="trophy" width="14" height="14"></i> Résultats & classements</div>
-        <div class="action-row" style="margin-top:0;">
-          <a class="btn-ghost" style="flex:1;justify-content:center;text-decoration:none;" href="${ffvResultsUrl(club.id, false)}" target="_blank" rel="noopener"><i data-lucide="calendar-days" width="16" height="16"></i> Matchs</a>
-          <a class="btn-ghost" style="flex:1;justify-content:center;text-decoration:none;" href="${ffvResultsUrl(club.id, true)}" target="_blank" rel="noopener"><i data-lucide="list-ordered" width="16" height="16"></i> Classements</a>
-        </div>
-        <div style="font-size:11.5px;color:var(--text-low);margin-top:6px;">Calendrier, scores et classements de toutes les équipes du club cette saison, sur le site officiel de la FFVolley.</div>
+      <div class="cs-pane" data-pane="g" hidden id="cs-pane-gym">
+        <div class="cs-h">${gyms.length} gymnase${gyms.length>1?'s':''}</div>
+        ${gyms.map((g,i)=>{ const q = encodeURIComponent([g.name, g.address, g.postcode, g.city].filter(Boolean).join(' '));
+          return `<div class="cs-row"><div class="cs-txt"><b>${esc(g.name)}${i===0&&gyms.length>1?' <em>· salle principale</em>':''}</b><span>${g.address ? esc(g.address) + ', ' : ''}${esc(g.city||'')}${g.transport ? ' · ' + esc(g.transport) : ''}</span></div><a class="cs-go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>Y aller</a></div>`; }).join('') || '<div class="cs-empty">Gymnase non renseigné.</div>'}
+        ${club.geo_approx ? `<div class="cs-warn"><i data-lucide="alert-triangle" width="13" height="13"></i>${approxText(club)}</div>` : ''}
       </div>
 
-      <div class="action-row">
-        <button class="btn-primary" id="btn-club-itinerary"><i data-lucide="navigation" width="16" height="16"></i> Itinéraire</button>
-        ${(club.contact_email || phone)
-          ? ''
-          : club.ffvolley_link
-            ? `<a class="btn-ghost" href="${club.ffvolley_link}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;"><i data-lucide="external-link" width="16" height="16"></i></a>`
-            : ''}
-        <button class="btn-ghost" id="btn-club-share"><i data-lucide="share-2" width="16" height="16"></i></button>
+      <div class="cs-pane" data-pane="i" hidden>
+        <div class="cs-h">Infos club</div>
+        ${info('badge-check', 'Club affilié FFVolley', 'N° ' + esc(String(club.id).replace('club_','')) + ' · Dép. ' + esc(club.dep||'—'))}
+        ${club.gender ? info('users', esc(club.gender), club.gender==='Mixte' ? 'Équipes masculines et féminines' : 'Équipes ' + (club.gender==='Féminin' ? 'féminines' : 'masculines')) : ''}
+        ${club.contact_email ? info('mail', esc(club.contact_email), 'Écrire au club', 'mailto:' + esc(club.contact_email)) : ''}
+        ${phone ? info('phone', esc(club.contact_phone), 'Appeler le club', 'tel:' + esc(phone)) : ''}
+        ${info('calendar-days', 'Matchs sur le site FFVolley', 'Calendrier et scores officiels', ffvResultsUrl(club.id, false))}
+        ${club.ffvolley_link ? info('external-link', 'Fiche FFVolley', 'Page officielle du club', club.ffvolley_link) : ''}
+        ${clubDetailsHTML(club)}
+        ${clubYouthHTML(club)}
+        <div class="club-tourn-zone">${clubTournamentsHTML(club)}</div>
+        <a class="legal-link" href="${contactLink('VolleySpot — correction ou retrait : ' + club.name + ' (' + club.id.replace('club_','') + ')')}">Une info erronée ? Vous êtes ce club ? Demander une correction ou un retrait</a>
       </div>
-      ${clubDetailsHTML(club)}
-      ${clubYouthHTML(club)}
-      <div class="club-tourn-zone">${clubTournamentsHTML(club)}</div>
-      <a class="legal-link" href="${contactLink('VolleySpot — correction ou retrait : ' + club.name + ' (' + club.id.replace('club_','') + ')')}">Une info erronée ? Vous êtes ce club ? Demander une correction ou un retrait</a>
     </div>
   `;
+}
+function bindClubTabs(){
+  const tabs = sheetEl.querySelectorAll('.cs-tab'), panes = sheetEl.querySelectorAll('.cs-pane');
+  tabs.forEach(t=> t.addEventListener('click', ()=>{
+    tabs.forEach(x=> x.classList.toggle('on', x === t));
+    panes.forEach(p=> p.hidden = p.dataset.pane !== t.dataset.tab);
+  }));
+}
+async function paintClubBanner(club){
+  const c = await clubAccentColor(club);
+  const b = document.getElementById('cs-banner');
+  if(b && currentSheetClubId === club.id) b.style.setProperty('--cs-bg', c);
+}
+/* Onglet « Équipes » : chaque catégorie avec son classement actuel. */
+async function fillClubTeams(club){
+  const box = document.getElementById('club-teams'); if(!box) return;
+  await loadStandingsMany([club]);
+  if(currentSheetClubId !== club.id || !document.body.contains(box)) return;
+  const ents = orderedEntries(club); if(!ents.length) return;
+  box.innerHTML = `<div class="cs-h">${ents.length} équipe${ents.length>1?'s':''} · classement actuel</div>` + ents.map((e, i)=>{
+    const r = (e.rows || []).find(x=> x[6]), nat = e.lv === 'NAT';
+    return `<button class="cs-row cs-team" data-i="${i}"><span class="cat-pill ${nat ? 'national ' + nationalLevelClass(entryShort(e).replace(/\s/g,'')) : ''}">${esc(entryShort(e))}</span><div class="cs-txt"><b>${esc(entryTitle(e))}</b><span>${r ? (r[0] === 1 ? '1er' : r[0] + 'e') + ' · ' + r[2] + ' pts' : 'Classement à venir'}</span></div><span class="cs-go"><i data-lucide="list-ordered" width="14" height="14"></i>Classement</span></button>`;
+  }).join('');
+  box.querySelectorAll('.cs-team').forEach(b=> b.addEventListener('click', ()=>{ const e = ents[+b.dataset.i]; openStanding(club, [e], entryTitle(e)); }));
+  refreshIcons();
 }
 
 function openClubFromMap(club){
@@ -4575,7 +4638,7 @@ function openClubFromMap(club){
   if(favBtn) favBtn.addEventListener('click', ()=> toggleFavorite(club.id));
   bindClubDetailsActions(club);
   bindClubTournaments(club);
-  currentSheetClubId = club.id; bindClubStandings(club); fillClubWeekend(club);
+  currentSheetClubId = club.id; bindClubTabs(); paintClubBanner(club); bindClubStandings(club); fillClubWeekend(club); fillClubTeams(club);
   bindAdminBar('club', club);
   addNearbyTransport(club);
 }
@@ -5540,10 +5603,12 @@ async function fillClubWeekend(club){
   const box = document.getElementById('club-wk'); if(!box) return;
   await loadStandingsMany([club]);
   if(currentSheetClubId !== club.id || !document.body.contains(box)) return;
-  const ents = orderedEntries(club); if(!ents.length) return;
+  const none = ()=>{ box.innerHTML = `<div class="cs-empty">Aucun match à venir publié par la FFVolley pour le moment.</div><a class="cs-link" href="${ffvResultsUrl(club.id, false)}" target="_blank" rel="noopener">Calendrier du club sur le site de la FFVolley <i data-lucide="external-link" width="13" height="13"></i></a>`; refreshIcons(); };
+  const ents = orderedEntries(club); if(!ents.length){ none(); return; }
   const items = (await Promise.all(ents.map(async e=>{ const nm = await findNextMatch(e); return nm ? { e, nm } : null; })))
     .filter(Boolean).sort((a, b)=> (a.nm.m[1] + a.nm.m[2]).localeCompare(b.nm.m[1] + b.nm.m[2]));
-  if(currentSheetClubId !== club.id || !document.body.contains(box) || !items.length) return;
+  if(currentSheetClubId !== club.id || !document.body.contains(box)) return;
+  if(!items.length){ none(); return; }
   const lim = new Date(); lim.setDate(lim.getDate() + 7);
   const limIso = lim.getFullYear() + '-' + String(lim.getMonth() + 1).padStart(2, '0') + '-' + String(lim.getDate()).padStart(2, '0');
   /* Ordre d'affichage : niveau le plus élevé d'abord (Pro, Élite, N2, N3, Prénat, Régionale, Départementale),
@@ -5551,23 +5616,21 @@ async function fillClubWeekend(club){
   const week = items.filter(x=> x.nm.m[1] <= limIso).sort((a, b)=> entryLevel(a.e) - entryLevel(b.e) || (a.nm.m[1] + a.nm.m[2]).localeCompare(b.nm.m[1] + b.nm.m[2]));
   const show = week.length ? week : items.slice(0, 1);
   const bg = await clubAccentColor(club);
-  const sum = week.length ? `${week.length} match${week.length > 1 ? 's' : ''}` : 'Prochain : ' + matchDay(items[0].nm.m);
-  const card = x=>{
-    const m = x.nm.m, pl = matchPlace(club, x.nm);
-    const t = n=>{ const c = teamClub(club, x.nm, n), rk = teamRank(x.e, n);
-      return `<div class="nx-team ${x.nm.own.has(n) ? 'me' : ''}"><div>${clubBadgeHTML(c || { name:n, couleurs:'' }, 44)}</div><div class="nx-name">${esc(n)}</div>${rk ? `<div class="nx-rank">${rk.split(' · ')[0]}</div>` : ''}</div>`; };
-    return `<div class="nx-card cwk-card" style="--nx-bg:${bg}">
-      <div class="nx-top"><span class="nx-lab">${esc(entryShort(x.e))}</span><span class="nx-when">${esc(matchDay(m))}${m[2] ? ' · ' + esc(matchHour(m)) : ''}</span><span class="nx-side">${x.nm.home ? 'Dom.' : 'Ext.'}</span></div>
-      <div class="nx-vs">${t(m[3])}<div class="nx-x">VS</div>${t(m[4])}</div>
-      ${m[5] ? `<a class="nx-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="13" height="13"></i>${esc(pl.label)}</a>` : ''}
+  const COLS = [bg, '#1E5E57', '#6B5E4B'];
+  const card = (x, i)=>{
+    const m = x.nm.m;
+    const t = (n, right)=>{ const c = teamClub(club, x.nm, n);
+      return `<div class="cwm-t ${right ? 'r' : ''} ${x.nm.own.has(n) ? 'me' : ''}">${clubBadgeHTML(c || { name:n, couleurs:'' }, 38)}<span>${esc(n)}</span></div>`; };
+    return `<div class="cwm-card" data-i="${i}" style="--cwm-bg:${COLS[i % COLS.length]}">
+      <div class="cwm-top"><span class="cwm-lab">${esc(entryShort(x.e))} · ${x.nm.home ? 'Domicile' : 'Extérieur'}</span><span class="cwm-when">${esc(matchDay(m))}${m[2] ? ' · ' + esc(matchHour(m)) : ''}</span></div>
+      <div class="cwm-vs">${t(m[3])}<span class="cwm-x">VS</span>${t(m[4], true)}</div>
     </div>`;
   };
-  box.style.display = '';
-  box.innerHTML = `<button class="cwk-head" aria-expanded="false"><span class="module-title" style="margin:0"><i data-lucide="calendar-days" width="14" height="14"></i> Matchs du week-end</span><span class="cwk-sum">${esc(sum)}</span><i data-lucide="chevron-down" width="18" height="18" class="cwk-chev"></i></button>
-    <div class="cwk-list" hidden>${show.map(card).join('')}</div>`;
-  const head = box.querySelector('.cwk-head'), list = box.querySelector('.cwk-list');
-  head.addEventListener('click', ()=>{ const open = list.hidden; list.hidden = !open; head.setAttribute('aria-expanded', open); });
-  list.querySelectorAll('.cwk-card').forEach((el, i)=> el.addEventListener('click', ev=>{ if(ev.target.closest('a')) return; openStanding(club, [show[i].e], entryTitle(show[i].e)); }));
+  box.innerHTML = `<div class="cs-h">${week.length ? `Ce week-end · ${week.length} match${week.length > 1 ? 's' : ''}` : 'Pas de match ce week-end · prochain match'}</div>
+    ${show.map(card).join('')}
+    <button class="cs-link cs-more" type="button">Voir tous les matchs <i data-lucide="chevron-right" width="14" height="14"></i></button>`;
+  box.querySelectorAll('.cwm-card').forEach(el=> el.addEventListener('click', ()=>{ const x = show[+el.dataset.i]; openStanding(club, [x.e], entryTitle(x.e)); }));
+  box.querySelector('.cs-more').addEventListener('click', ()=> openClubMatches(club));
   refreshIcons();
 }
 
