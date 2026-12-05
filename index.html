@@ -720,12 +720,12 @@
   .nx-ar{ flex:none; width:28px; height:28px; border:none; border-radius:50%; background:rgba(255,255,255,.18); color:#fff; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
   .nx-ar:disabled{ opacity:.3; cursor:default; }
   .nx-x.nx-sc{ font-size:15px; color:#fff; white-space:nowrap; }
-  .cs-banner{ --cs-bg:#1F3D63; background:var(--cs-bg); color:#fff; margin:-16px -18px 12px; padding:18px 18px 16px; border-radius:22px 22px 0 0; transition:background .3s; }
+  .cs-banner{ --cs-bg:#1F3D63; background:var(--bg-primary); color:var(--text-high); margin:-6px -6px 12px; padding:16px 14px 14px; border-radius:18px; border:1px solid var(--line); }
   .cs-top{ display:flex; gap:12px; align-items:center; }
   .cs-top .club-badge, .cs-top > div:first-child{ flex:none; }
   .cs-id{ flex:1; min-width:0; }
-  .cs-banner .sheet-title{ color:#fff; font-size:21px; }
-  .cs-sub{ display:flex; align-items:center; gap:4px; font-size:13px; color:rgba(255,255,255,.8); margin-top:2px; }
+  .cs-banner .sheet-title{ color:var(--text-high); font-size:21px; }
+  .cs-sub{ display:flex; align-items:center; gap:4px; font-size:13px; color:var(--text-mid); margin-top:2px; }
   .cs-banner .cat-row{ margin-top:12px; }
   .cs-banner .cat-pill{ background:transparent; color:#fff; border-color:rgba(255,255,255,.55); }
   .cs-banner .cat-pill.tap{ box-shadow:none; }
@@ -762,7 +762,7 @@
   .cwm-t > div{ flex:none; }
   .cwm-x{ font:800 12.5px Archivo,sans-serif; color:rgba(255,255,255,.7); }
   .cat-pill.cp-v, .cs-banner .cat-pill.cp-v{ display:inline-flex; align-items:center; gap:5px; background:#fff; color:#16302B; border:1px solid var(--line); border-radius:99px; padding:4px 10px 4px 5px; font-weight:700; font-size:12px; box-shadow:none; }
-  .cs-banner .cat-pill.cp-v{ border-color:#fff; }
+  .cs-banner .cat-pill.cp-v{ border-color:var(--line); }
   .cat-pill.cp-v.tap::after{ content:none; }
   .cat-pill.cp-v .cp-ball{ flex:none; }
   .cp-g{ font-size:13px; line-height:1; font-weight:800; }
@@ -1773,6 +1773,7 @@ function nationalLevelClass(l){
 
 /* Pastille de catégorie : balle de volley à la couleur du niveau + symbole du genre.
    Familles : Pro/Élite violet · National or · Régional bleu · Départemental vert · Jeunes orange (plus foncé = plus haut). */
+const LV_CARD = { pro:'#4C1D95', eli:'#6D28D9', n2:'#8A6508', n3:'#A87A1E', pn:'#1D4ED8', r1:'#2563EB', r2:'#3B7BD4', dep:'#15803D', j1:'#9A3412', j2:'#C2410C', j3:'#D9560F', j4:'#E06A1B', j5:'#E4801F', x:'#5D6B66' };
 const LV_COLORS = { pro:'#4C1D95', eli:'#7C3AED', n2:'#B8860B', n3:'#E0A93B', pn:'#1D4ED8', r1:'#3B82F6', r2:'#7DB3F7', dep:'#16A34A', j1:'#C2410C', j2:'#EA580C', j3:'#F97316', j4:'#FB923C', j5:'#FDBA74', x:'#8A9A94' };
 function catInfo(label){
   let l = String(label || '').toUpperCase().trim(), g = '';
@@ -5651,12 +5652,11 @@ async function fillClubWeekend(club){
   const week = items.filter(x=> x.nm.m[1] <= limIso).sort((a, b)=> entryLevel(a.e) - entryLevel(b.e) || (a.nm.m[1] + a.nm.m[2]).localeCompare(b.nm.m[1] + b.nm.m[2]));
   const show = week.length ? week : items.slice(0, 1);
   const bg = await clubAccentColor(club);
-  const COLS = [bg, '#1E5E57', '#6B5E4B'];
   const card = (x, i)=>{
     const m = x.nm.m;
     const t = (n, right)=>{ const c = teamClub(club, x.nm, n);
       return `<div class="cwm-t ${right ? 'r' : ''} ${x.nm.own.has(n) ? 'me' : ''}">${clubBadgeHTML(c || { name:n, couleurs:'' }, 38)}<span>${esc(n)}</span></div>`; };
-    return `<div class="cwm-card" data-i="${i}" style="--cwm-bg:${COLS[i % COLS.length]}">
+    return `<div class="cwm-card" data-i="${i}" style="--cwm-bg:${LV_CARD[catInfo(entryShort(x.e)).k] || bg}">
       <div class="cwm-top"><span class="cwm-lab">${esc(entryShort(x.e))} · ${x.nm.home ? 'Domicile' : 'Extérieur'}</span><span class="cwm-when">${esc(matchDay(m))}${m[2] ? ' · ' + esc(matchHour(m)) : ''}</span></div>
       <div class="cwm-vs">${t(m[3])}<span class="cwm-x">VS</span>${t(m[4], true)}</div>
     </div>`;
