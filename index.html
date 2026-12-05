@@ -714,6 +714,12 @@
   .nx-rank{ font-size:10.5px; color:var(--nx-soft); font-weight:600; margin-top:-2px; }
   .nx-x{ font:800 13px Archivo,sans-serif; color:var(--nx-soft); }
   .nx-gym{ display:flex; justify-content:center; align-items:center; gap:6px; margin-top:8px; padding:7px 9px; border-radius:9px; background:#fff; color:var(--nx-bg); font-weight:800; font-size:12.5px; text-decoration:none; text-align:center; }
+  .nx-top.nx-top-b{ align-items:center; gap:6px; }
+  .nx-mid{ flex:1; min-width:0; text-align:center; }
+  .nx-mid .nx-lab{ display:block; }
+  .nx-ar{ flex:none; width:28px; height:28px; border:none; border-radius:50%; background:rgba(255,255,255,.18); color:#fff; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
+  .nx-ar:disabled{ opacity:.3; cursor:default; }
+  .nx-x.nx-sc{ font-size:15px; color:#fff; white-space:nowrap; }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
   .rk-upd{ font-size:11.5px; color:var(--text-low); text-align:center; margin-top:10px; }
@@ -5328,21 +5334,39 @@ async function fillNextMatch(box, club, e){
   if(!e.codent && e.lv === 'NAT') e.codent = 'ABCCS';
   if(!e.codent || !(e.rows || []).some(r=> r[6])) return;
   box.innerHTML = '<div class="nx-load">Recherche du prochain match…</div>';
-  const nm = await findNextMatch(e);
-  if(!nm){ box.innerHTML = ''; return; }
-  const m = nm.m, pl = matchPlace(club, nm);
-  const teamHTML = n=>{
+  const tm = await teamMatches(e);
+  const iso = todayISO(), nextIdx = tm.list.findIndex(x=> !x[6] && x[1] >= iso);
+  if(!tm.list.length || nextIdx < 0 && !tm.list.some(x=> x[6])){ box.innerHTML = ''; return; }
+  const bg = await clubAccentColor(club);
+  let idx = tm.start;
+  const teamHTML = (nm, n)=>{
     const c = teamClub(club, nm, n), rank = teamRank(e, n);
     return `<div class="nx-team ${nm.own.has(n) ? 'me' : ''}"><div>${clubBadgeHTML(c || { name:n, couleurs:'' }, 62)}</div>
       <div class="nx-name">${esc(n)}</div>${rank ? `<div class="nx-rank">${rank}</div>` : ''}</div>`;
   };
-  const bg = await clubAccentColor(club);
-  box.innerHTML = `<div class="nx-card" style="--nx-bg:${bg}">
-    <div class="nx-top"><span class="nx-lab">Prochain match</span><span class="nx-when">${esc(matchDay(m))}${m[2] ? ' · ' + esc(matchHour(m)) : ''}</span><span class="nx-side">${nm.home ? 'Domicile' : 'Extérieur'}</span></div>
-    <div class="nx-vs">${teamHTML(m[3])}<div class="nx-x">VS</div>${teamHTML(m[4])}</div>
-    ${m[5] ? `<a class="nx-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>${esc(pl.label)}</a>` : ''}
-  </div>`;
-  refreshIcons();
+  const draw = ()=>{
+    const m = tm.list[idx], nm = { m, own: tm.own, home: tm.own.has(m[3]) }, played = !!m[6];
+    const lab = played ? (idx === (nextIdx < 0 ? tm.list.length : nextIdx) - 1 ? 'Dernier match' : 'Résultat') : (idx === nextIdx ? 'Prochain match' : 'Match à venir');
+    const score = played ? (/^\d+$/.test(m[6]) && /^\d+$/.test(m[7]) ? `${m[6]} – ${m[7]}` : 'Forfait') : 'VS';
+    const pl = !played && m[5] ? matchPlace(club, nm) : null;
+    const n = tm.list.length;
+    box.innerHTML = `<div class="nx-card nx-nav" style="--nx-bg:${bg}">
+      <div class="nx-top nx-top-b">
+        <button type="button" class="nx-ar" data-d="-1" aria-label="Match précédent" ${idx <= 0 ? 'disabled' : ''}><i data-lucide="chevron-left" width="18" height="18"></i></button>
+        <div class="nx-mid"><div class="nx-lab">${lab} · ${nm.home ? 'domicile' : 'extérieur'}</div><div class="nx-when">${esc(matchDay(m))}${m[2] && !played ? ' · ' + esc(matchHour(m)) : ''}</div></div>
+        <button type="button" class="nx-ar" data-d="1" aria-label="Match suivant" ${idx >= n - 1 ? 'disabled' : ''}><i data-lucide="chevron-right" width="18" height="18"></i></button>
+      </div>
+      <div class="nx-vs">${teamHTML(nm, m[3])}<div class="nx-x${played ? ' nx-sc' : ''}">${score}</div>${teamHTML(nm, m[4])}</div>
+      ${pl ? `<a class="nx-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>${esc(pl.label)}</a>` : ''}
+    </div>`;
+    box.querySelectorAll('.nx-ar').forEach(b=> b.addEventListener('click', ev=>{ ev.stopPropagation(); const n = idx + +b.dataset.d; if(n >= 0 && n < tm.list.length){ idx = n; draw(); } }));
+    const card = box.querySelector('.nx-card'); let x0 = null;
+    card.addEventListener('touchstart', ev=>{ x0 = ev.touches[0].clientX; }, { passive:true });
+    card.addEventListener('touchend', ev=>{ if(x0 == null) return; const dx = ev.changedTouches[0].clientX - x0; x0 = null;
+      if(Math.abs(dx) > 45){ const n = idx + (dx < 0 ? 1 : -1); if(n >= 0 && n < tm.list.length){ idx = n; draw(); } } });
+    refreshIcons();
+  };
+  draw();
 }
 
 /* ===================== ÉQUIPES SUIVIES (favoris) + « LE WEEK-END CLUB » =====================
