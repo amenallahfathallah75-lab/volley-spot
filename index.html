@@ -767,6 +767,11 @@
   .cat-pill.cp-v .cp-ball{ flex:none; }
   .cp-g{ font-size:13px; line-height:1; font-weight:800; }
   .cp-g.g-M{ color:#3B82C4; } .cp-g.g-F{ color:#D4537E; } .cp-g.g-X{ color:#7A6FB0; }
+  .avatar-cam[hidden]{ display:none !important; }
+  .avatar-wrap{ position:relative; width:64px; margin:0 auto 10px; }
+  .avatar-wrap .avatar{ margin:0; }
+  .avatar.has-photo, .home-account.has-photo{ background-size:cover; background-position:center; color:transparent; }
+  .avatar-cam{ position:absolute; right:-4px; bottom:-2px; width:28px; height:28px; border-radius:50%; border:2px solid #fff; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.2); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
   .rk-upd{ font-size:11.5px; color:var(--text-low); text-align:center; margin-top:10px; }
@@ -1298,7 +1303,7 @@
     </div>
     <div class="page-content">
       <div class="profile-card">
-        <div class="avatar" id="profile-avatar">?</div>
+        <div class="avatar-wrap"><div class="avatar" id="profile-avatar">?</div><button class="avatar-cam" id="avatar-cam" type="button" aria-label="Changer la photo de profil" hidden><i data-lucide="camera" width="15" height="15"></i></button><input type="file" id="avatar-file" accept="image/*" hidden></div>
         <div style="font-family:'Archivo',sans-serif;font-weight:700;font-size:17px;" id="profile-display-name">Profil non créé</div>
         <div style="color:var(--text-mid);font-size:12.5px;margin-top:2px;" id="profile-display-email">Connecte-toi pour signaler ta présence et discuter</div>
         <button class="gps-btn" id="profile-edit-btn" style="margin-top:14px;"><i data-lucide="user-cog" width="16" height="16"></i> <span id="profile-edit-btn-label">Se connecter / créer un compte</span></button>
@@ -3461,7 +3466,7 @@ if(SB_ON){
 async function sbSetUser(user){
   myUid = user.id;
   let pending = null; try{ pending = localStorage.getItem('vs_pending_name'); }catch(e){}
-  let { data: prof } = await sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle();
+  let { data: prof } = await sb.from('profiles').select('display_name,avatar_url').eq('id', user.id).maybeSingle();
   if(!prof){
     const md = user.user_metadata || {};
     const gName = md.given_name || String(md.full_name || md.name || '').split(' ')[0];
@@ -3473,7 +3478,7 @@ async function sbSetUser(user){
     prof.display_name = pending.slice(0,30);
   }
   try{ localStorage.removeItem('vs_pending_name'); }catch(e){}
-  myProfile = { name: prof.display_name, email: user.email, id: user.id };
+  myProfile = { name: prof.display_name, email: user.email, id: user.id, avatar: prof.avatar_url || '' };
   renderAccountActions(true);
   renderProfileStats();
   loadMyClaims().then(()=>{ if(typeof renderAdminPanel==='function') renderAdminPanel(); });
@@ -6142,6 +6147,65 @@ function startListDrag(ev, item, list, scroller, sel, onDone){
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
 
+/* ===================== PHOTO DE PROFIL =====================
+   Photo recadrée en carré 256 px (JPEG) côté appareil, puis envoyée dans le bucket public « avatars »
+   sous <uid>.jpg ; l'adresse (avec ?v= pour forcer le rafraîchissement) est gardée dans profiles.avatar_url. */
+function setAvatarEl(el, prof, size){
+  if(!el) return;
+  if(prof && prof.avatar){
+    el.textContent = ''; el.classList.add('has-photo');
+    el.style.backgroundImage = `url("${prof.avatar.replace(/"/g,'')}")`;
+    el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center';
+  }else{
+    el.classList.remove('has-photo'); el.style.backgroundImage = '';
+    el.textContent = prof && prof.name ? prof.name.charAt(0).toUpperCase() : '?';
+  }
+}
+function squareJpeg(file, px){
+  return new Promise((res, rej)=>{
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas');
+      c.width = c.height = px;
+      c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, px, px);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=> b ? res(b) : rej(new Error('conversion')), 'image/jpeg', .86);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error('image illisible')); };
+    img.src = url;
+  });
+}
+async function uploadAvatar(file){
+  if(!SB_ON || !myProfile || !myUid) return;
+  try{
+    showToast('Envoi de la photo…', 'loader');
+    const blob = await squareJpeg(file, 256), path = myUid + '.jpg';
+    const { error } = await sb.storage.from('avatars').upload(path, blob, { upsert:true, contentType:'image/jpeg', cacheControl:'3600' });
+    if(error) throw error;
+    const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+    const { error: e2 } = await sb.from('profiles').update({ avatar_url: url }).eq('id', myUid);
+    if(e2) throw e2;
+    myProfile.avatar = url; renderProfileStats();
+    showToast('Photo de profil mise à jour', 'check-circle');
+  }catch(e){ showToast('Envoi impossible : ' + (e.message || e), 'alert-circle'); }
+}
+async function removeAvatar(){
+  if(!SB_ON || !myProfile || !myUid) return;
+  await sb.storage.from('avatars').remove([myUid + '.jpg']);
+  await sb.from('profiles').update({ avatar_url: null }).eq('id', myUid);
+  myProfile.avatar = ''; renderProfileStats(); showToast('Photo retirée', 'check-circle');
+}
+document.getElementById('avatar-cam').addEventListener('click', ()=>{
+  if(myProfile && myProfile.avatar){
+    openClubAdmin('Photo de profil', `<div class="profile-note">Ta photo est visible par les autres joueurs.</div>
+      <button class="submit-btn" id="av-change">Changer la photo</button>
+      <button class="submit-btn" id="av-remove" style="background:transparent;color:var(--danger);border:1px solid var(--line);margin-top:8px;">Retirer la photo</button>`);
+    document.getElementById('av-change').addEventListener('click', ()=>{ closeClubAdmin(); document.getElementById('avatar-file').click(); });
+    document.getElementById('av-remove').addEventListener('click', ()=>{ closeClubAdmin(); removeAvatar(); });
+  }else document.getElementById('avatar-file').click();
+});
+document.getElementById('avatar-file').addEventListener('change', e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) uploadAvatar(f); });
+
 /* ===================== PROFILE VIEW ===================== */
 function renderProfileStats(){
   if(typeof renderHome === 'function') try{ renderHome(); }catch(e){}
@@ -6153,12 +6217,14 @@ function renderProfileStats(){
   const emailEl = document.getElementById('profile-display-email');
   const btnLabel = document.getElementById('profile-edit-btn-label');
   if(myProfile){
-    avatarEl.textContent = myProfile.name.charAt(0).toUpperCase();
+    setAvatarEl(avatarEl, myProfile, 64);
+    document.getElementById('avatar-cam').hidden = !SB_ON;
     nameEl.textContent = myProfile.name;
     emailEl.textContent = myProfile.email;
     btnLabel.textContent = 'Modifier mon profil';
   }else{
-    avatarEl.textContent = '?';
+    avatarEl.textContent = '?'; avatarEl.style.backgroundImage = ''; avatarEl.classList.remove('has-photo');
+    document.getElementById('avatar-cam').hidden = true;
     nameEl.textContent = 'Profil non créé';
     emailEl.textContent = 'Connecte-toi pour signaler ta présence et discuter';
     btnLabel.textContent = 'Se connecter / créer un compte';
@@ -6187,6 +6253,7 @@ document.getElementById('account-delete').addEventListener('click', ()=>{
     <button class="submit-btn" id="del-go" style="background:var(--danger);">Supprimer définitivement</button>`);
   document.getElementById('del-go').addEventListener('click', async ()=>{
     if(document.getElementById('del-confirm').value.trim().toUpperCase() !== 'SUPPRIMER'){ document.getElementById('del-err').textContent = 'Écris SUPPRIMER pour confirmer.'; return; }
+    try{ await sb.storage.from('avatars').remove([myUid + '.jpg']); }catch(e){}
     const { error } = await sb.rpc('delete_my_account');
     if(error){ document.getElementById('del-err').textContent = 'Suppression impossible : ' + error.message; return; }
     try{ await sb.auth.signOut({ scope:'local' }); }catch(e){}
@@ -6519,8 +6586,8 @@ function renderHome(){
   if(acc){
     acc.classList.toggle('on', !!first);
     acc.setAttribute('aria-label', first ? `Mon compte (${first})` : 'Se connecter');
-    if(first) acc.textContent = first.charAt(0).toUpperCase();
-    else if(!acc.querySelector('svg, i')) acc.innerHTML = '<i data-lucide="user" width="22" height="22"></i>';
+    if(first) setAvatarEl(acc, myProfile, 46);
+    else{ acc.classList.remove('has-photo'); acc.style.backgroundImage = ''; if(!acc.querySelector('svg, i')) acc.innerHTML = '<i data-lucide="user" width="22" height="22"></i>'; }
   }
   const tabs = HOME_TABS.filter(t=> t.k==='club' || t.k===homeTab || homeFavs(t.k).length);
   document.getElementById('home-tabs').innerHTML = tabs.map(t=>`<button class="home-tab ${t.k===homeTab?'active':''}" role="tab" aria-selected="${t.k===homeTab}" data-tab="${t.k}">${t.label}<span class="n">${homeFavs(t.k).length}</span></button>`).join('');
