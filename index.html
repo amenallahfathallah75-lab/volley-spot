@@ -52,6 +52,14 @@
   else d.classList.add('vs-boot-home');
 }catch(e){} })();
 </script>
+<script>
+/* Thème : « auto » (suit le téléphone), « light » ou « dark ». Appliqué avant l'affichage pour éviter un flash clair. */
+(function(){ try{
+  var t = localStorage.getItem('vs_theme') || 'auto';
+  var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+}catch(e){} })();
+</script>
 <style>html.vs-boot-home #landing-screen, html.vs-boot-direct #landing-screen{display:none!important} html.vs-boot-home #home-v2{display:block}</style>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/markercluster/leaflet.markercluster.js"></script>
@@ -1054,6 +1062,34 @@
   .home-install .hi-go{ flex:none; border:none; border-radius:12px; background:var(--accent); color:#fff; font-weight:700; font-size:14px; padding:10px 14px; cursor:pointer; }
   .home-install .hi-x{ flex:none; width:30px; height:30px; border:none; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .brand-mark .vs-ball{ width:74%; height:74%; display:block; }
+
+  /* ===================== MODE SOMBRE (nuit bleutée) ===================== */
+  html[data-theme="dark"]{ color-scheme:dark;
+    --bg-void:#0C1416; --bg-primary:#101C1F; --bg-card:#17262A; --bg-card-hi:#1C2E33; --line:#28393D;
+    --text-hi:#E8EEEC; --text-high:#E8EEEC; --text-mid:#9DB0AE; --text-low:#7E908E; --accent-2:#3BB3A5; --dk-navy:#2A4A6E; }
+  html[data-theme="dark"] body{ background:var(--bg-primary); color:var(--text-hi); }
+  html[data-theme="dark"] #home-v2{ background:#0E181B; }
+  html[data-theme="dark"] .mc-cat, html[data-theme="dark"] .wk-tog, html[data-theme="dark"] .wk-sum, html[data-theme="dark"] .wk-list, html[data-theme="dark"] .cs-tab.on, html[data-theme="dark"] .cs-row, html[data-theme="dark"] .cat-pill.cp-v, html[data-theme="dark"] .cs-banner .cat-pill.cp-v,
+  html[data-theme="dark"] .dt-profile, html[data-theme="dark"] .home-round .ring, html[data-theme="dark"] .home-tab.active, html[data-theme="dark"] .home-fav, html[data-theme="dark"] .home-empty, html[data-theme="dark"] .home-rounds-wrap,
+  html[data-theme="dark"] .home-col-l, html[data-theme="dark"] #home-weekend{ background:var(--bg-card); color:var(--text-hi); border-color:var(--line); }
+  html[data-theme="dark"] .wk-info, html[data-theme="dark"] .home-tab, html[data-theme="dark"] .home-fav-list .home-empty, html[data-theme="dark"] #home-weekend .wk-sum, html[data-theme="dark"] #home-weekend .home-empty,
+  html[data-theme="dark"] #home-weekend .wk-list{ background:var(--bg-card-hi); border-color:var(--line); }
+  html[data-theme="dark"] .map-topbar .brand-row, html[data-theme="dark"] .map-topbar .search-row, html[data-theme="dark"] .map-topbar .filter-row{ background:rgba(23,38,42,.96); }
+  html[data-theme="dark"] .home-name, html[data-theme="dark"] .home-round, html[data-theme="dark"] .home-sec-title, html[data-theme="dark"] .home-fav-name, html[data-theme="dark"] .home-empty b, html[data-theme="dark"] .home-tab, html[data-theme="dark"] .wk-info,
+  html[data-theme="dark"] .wk-tog, html[data-theme="dark"] .transport-btn, html[data-theme="dark"] .cat-pill.cp-v, html[data-theme="dark"] .cs-banner .cat-pill.cp-v{ color:var(--text-hi); }
+  html[data-theme="dark"] .home-round .ring{ border-color:#5B7FA8; }
+  html[data-theme="dark"] .home-tab.active, html[data-theme="dark"] .home-fav-actions .main, html[data-theme="dark"] .home-info, html[data-theme="dark"] .hr-next, html[data-theme="dark"] .home-install, html[data-theme="dark"] .wk-tip,
+  html[data-theme="dark"] .transport-btn.on, html[data-theme="dark"] .tr-hint{ background:var(--dk-navy); border-color:var(--dk-navy); color:#fff; }
+  html[data-theme="dark"] .home-club-cta{ background:#2A1F1A; border-color:#4A3428; }
+  html[data-theme="dark"] .verified-pill{ color:#7FB2F0; background:rgba(80,150,240,.16); }
+  html[data-theme="dark"] .leaflet-tile-pane{ filter:invert(1) hue-rotate(180deg) brightness(.88) contrast(.9) saturate(.8); }
+  html[data-theme="dark"] .leaflet-container{ background:#1a2326; }
+  html[data-theme="dark"] .leaflet-popup-content-wrapper, html[data-theme="dark"] .leaflet-popup-tip{ background:var(--bg-card); color:var(--text-hi); }
+  html[data-theme="dark"] input, html[data-theme="dark"] textarea, html[data-theme="dark"] select{ color:var(--text-hi); }
+  /* Sélecteur de thème (Profil) */
+  .theme-seg{ display:flex; background:var(--bg-card-hi); border:1px solid var(--line); border-radius:12px; padding:3px; gap:2px; }
+  .theme-seg button{ flex:1; border:0; background:none; padding:7px 10px; border-radius:9px; font-family:inherit; font-weight:700; font-size:12.5px; color:var(--text-low); cursor:pointer; }
+  .theme-seg button.on{ background:var(--bg-card); color:var(--text-hi); box-shadow:0 1px 4px rgba(0,0,0,.12); }
 </style>
 </head>
 <body>
@@ -1317,6 +1353,7 @@
         <div class="settings-item" id="account-logout" style="cursor:pointer;"><div class="left"><i data-lucide="log-out" width="17" height="17"></i> Se déconnecter</div></div>
         <div class="settings-item" id="account-delete" style="cursor:pointer;color:var(--danger);"><div class="left"><i data-lucide="trash-2" width="17" height="17"></i> Supprimer mon compte</div></div>
       </div>
+      <div class="settings-item"><div class="left"><i data-lucide="moon" width="17" height="17"></i> Apparence</div><div class="theme-seg" id="theme-seg"><button data-t="auto">Auto</button><button data-t="light">Clair</button><button data-t="dark">Sombre</button></div></div>
       <div id="admin-panel"></div>
       <div class="settings-item" id="open-legal" style="cursor:pointer;"><div class="left"><i data-lucide="shield" width="17" height="17"></i> Confidentialité & mentions légales</div><i data-lucide="chevron-right" width="17" height="17" style="color:var(--text-low)"></i></div>
       <div class="settings-item" id="open-cgu" style="cursor:pointer;"><div class="left"><i data-lucide="file-text" width="17" height="17"></i> Conditions d'utilisation</div><i data-lucide="chevron-right" width="17" height="17" style="color:var(--text-low)"></i></div>
@@ -6146,6 +6183,20 @@ function startListDrag(ev, item, list, scroller, sel, onDone){
   };
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
+
+
+/* ===================== THÈME CLAIR / SOMBRE ===================== */
+function applyTheme(){
+  let t = 'auto'; try{ t = localStorage.getItem('vs_theme') || 'auto'; }catch(e){}
+  const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  const dark = t === 'dark' || (t === 'auto' && mq && mq.matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', dark ? '#101C1F' : '#F5F1E7');
+  document.querySelectorAll('#theme-seg button').forEach(b=> b.classList.toggle('on', b.dataset.t === t));
+}
+document.querySelectorAll('#theme-seg button').forEach(b=> b.addEventListener('click', ()=>{ try{ localStorage.setItem('vs_theme', b.dataset.t); }catch(e){} applyTheme(); }));
+if(window.matchMedia){ const mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', applyTheme) : mq.addListener(applyTheme)); }
+applyTheme();
 
 /* ===================== PHOTO DE PROFIL =====================
    Photo recadrée en carré 256 px (JPEG) côté appareil, puis envoyée dans le bucket public « avatars »
