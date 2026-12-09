@@ -798,6 +798,13 @@
   .sp-add{ flex:0 0 62px; height:48px; border-radius:9px; border:1.5px dashed var(--line); background:none; color:var(--text-mid); display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .sp-acts{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .sp-acts button{ font-size:12px; padding:6px 10px; }
+  .cs-bell{ display:flex; align-items:center; gap:7px; margin:10px 0 2px auto; border:0; border-radius:99px; padding:7px 13px; background:var(--accent); color:#fff; font:inherit; font-weight:700; font-size:12.5px; cursor:pointer; }
+  .cs-bell.on{ background:var(--bg-card-hi); color:var(--text-hi); border:1px solid var(--line); }
+  #clubadmin-body .pu-row, .pu-row{ display:flex; margin:0; text-transform:none; letter-spacing:0; font-weight:500; color:var(--text-hi); align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line); font-size:14px; cursor:pointer; }
+  .pu-row input{ width:18px; height:18px; accent-color:var(--accent); flex:0 0 18px; }
+  .pu-row b{ font-weight:700; }
+  #clubadmin-body .pu-sw, .pu-sw{ display:flex; margin:0; text-transform:none; letter-spacing:0; font-weight:500; color:var(--text-hi); justify-content:space-between; align-items:center; padding:11px 2px; border-bottom:1px solid var(--line); font-size:14px; }
+  .pu-sw input{ width:40px; height:22px; accent-color:var(--accent); }
   .adm-gym{ border:1px solid var(--line); border-radius:12px; padding:9px; margin-top:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-card-hi); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
@@ -1373,6 +1380,7 @@
         <div class="settings-item" id="account-delete" style="cursor:pointer;color:var(--danger);"><div class="left"><i data-lucide="trash-2" width="17" height="17"></i> Supprimer mon compte</div></div>
       </div>
       <div class="settings-item"><div class="left"><i data-lucide="moon" width="17" height="17"></i> Apparence</div><div class="theme-seg" id="theme-seg"><button data-t="auto">Auto</button><button data-t="light">Clair</button><button data-t="dark">Sombre</button></div></div>
+      <div class="settings-item" id="open-push" style="cursor:pointer;"><div class="left"><i data-lucide="bell" width="17" height="17"></i> Notifications de match</div><span id="push-count" style="color:var(--text-mid);font-size:12.5px;font-weight:600;"></span></div>
       <div id="admin-panel"></div>
       <div class="settings-item" id="open-legal" style="cursor:pointer;"><div class="left"><i data-lucide="shield" width="17" height="17"></i> Confidentialité & mentions légales</div><i data-lucide="chevron-right" width="17" height="17" style="color:var(--text-low)"></i></div>
       <div class="settings-item" id="open-cgu" style="cursor:pointer;"><div class="left"><i data-lucide="file-text" width="17" height="17"></i> Conditions d'utilisation</div><i data-lucide="chevron-right" width="17" height="17" style="color:var(--text-low)"></i></div>
@@ -4754,7 +4762,7 @@ function clubSheetHTML(club){
         <button class="cs-tab" data-tab="i" role="tab">Infos</button>
       </div>
 
-      <div class="cs-pane" data-pane="m"><div id="club-wk"><div class="cs-empty">Chargement des matchs…</div></div></div>
+      <div class="cs-pane" data-pane="m"><button type="button" class="cs-bell" id="cs-bell"><i data-lucide="bell" width="15" height="15"></i><span>Me prévenir des matchs</span></button><div id="club-wk"><div class="cs-empty">Chargement des matchs…</div></div></div>
 
       <div class="cs-pane" data-pane="e" hidden><div id="club-teams">
         <div class="cs-h">Catégories</div>
@@ -4831,7 +4839,7 @@ function openClubFromMap(club){
   if(favBtn) favBtn.addEventListener('click', ()=> toggleFavorite(club.id));
   bindClubDetailsActions(club);
   bindClubTournaments(club);
-  currentSheetClubId = club.id; bindClubTabs(); paintClubBanner(club); bindClubStandings(club); fillClubWeekend(club); fillClubTeams(club);
+  currentSheetClubId = club.id; bindClubTabs(); paintClubBanner(club); bindClubStandings(club); fillClubWeekend(club); fillClubTeams(club); bindPushBell(club);
   bindAdminBar('club', club);
   addNearbyTransport(club);
 }
@@ -5248,6 +5256,110 @@ function bindSpotPhotos(spot){
   });
   file.addEventListener('change', ()=>{ const f = file.files && file.files[0]; if(f) uploadSpotPhoto(spot, f); });
 }
+/* ===================== NOTIFICATIONS DE MATCH =====================
+   Web Push : l'appareil s'abonne (clé VAPID publique ci-dessous) et envoie la liste des équipes suivies
+   à push_save. La fonction « push », lancée toutes les 30 min, envoie le rappel la veille (18h)
+   et le score final. Stockage local : vs_push = { follows:[…], prefs:{ veille, score } }. */
+const VAPID_PUB = 'BCmJcV4jzy9bxbhCABnJ6TaVkswUGlTTlQeoOW4NRb8WXwI5--FBUCBoSqfEhZRiGYF2vr2Evw9pL0j0QxXXcRk';
+let PUSH = { follows:[], prefs:{ veille:true, score:true } };
+try{ const v = JSON.parse(localStorage.getItem('vs_push') || 'null'); if(v && Array.isArray(v.follows)) PUSH = Object.assign(PUSH, v); }catch(e){}
+function savePushLocal(){ try{ localStorage.setItem('vs_push', JSON.stringify(PUSH)); }catch(e){} renderPushCount(); }
+function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function isStandalone(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+function b64uToBytes(b){ const p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c=> c.charCodeAt(0)); }
+function pushFollowsOf(club){ return PUSH.follows.filter(f=> f.cid === club.id); }
+function renderPushCount(){
+  const el = document.getElementById('push-count'); if(!el) return;
+  const n = new Set(PUSH.follows.map(f=> f.cid)).size;
+  el.textContent = n ? n + ' club' + (n > 1 ? 's' : '') : 'Désactivées';
+}
+async function pushSubscription(ask){
+  if(!pushSupported()) return null;
+  if(Notification.permission === 'denied') return null;
+  if(Notification.permission !== 'granted'){ if(!ask) return null; if(await Notification.requestPermission() !== 'granted') return null; }
+  const reg = await navigator.serviceWorker.ready;
+  return (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64uToBytes(VAPID_PUB) });
+}
+async function syncPush(ask){
+  if(!SB_ON) return false;
+  try{
+    const sub = await pushSubscription(ask);
+    if(!sub) return false;
+    if(!PUSH.follows.length){ await sb.rpc('push_delete', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); return true; }
+    const j = sub.toJSON();
+    const { error } = await sb.rpc('push_save', { p_endpoint: sub.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
+      p_follows: PUSH.follows.map(f=> ({ club: f.club, codent: f.codent, poule: f.poule, teams: f.teams, lab: f.lab })), p_prefs: PUSH.prefs });
+    if(error) throw error;
+    return sub;
+  }catch(e){ showToast('Notifications : ' + (e.message || e), 'alert-circle'); return false; }
+}
+function pushBlockedMsg(){
+  if(!pushSupported()) return isIOS() && !isStandalone()
+    ? 'Sur iPhone, ajoute d’abord VolleySpot à l’écran d’accueil (bouton Partager → « Sur l’écran d’accueil »), puis ouvre l’appli depuis l’icône.'
+    : 'Ce navigateur ne prend pas en charge les notifications.';
+  if(Notification.permission === 'denied') return 'Les notifications sont bloquées pour VolleySpot. Autorise-les dans les réglages du navigateur ou du téléphone.';
+  return '';
+}
+function bindPushBell(club){
+  const b = document.getElementById('cs-bell'); if(!b) return;
+  const paint = ()=>{ const on = pushFollowsOf(club).length; b.classList.toggle('on', !!on);
+    b.querySelector('span').textContent = on ? 'Notifications activées' : 'Me prévenir des matchs'; };
+  paint();
+  b.addEventListener('click', ()=> openPushPicker(club, paint));
+}
+async function openPushPicker(club, done){
+  const msg = pushBlockedMsg();
+  if(msg){ openClubAdmin('Notifications de match', `<div class="profile-note">${esc(msg)}</div>`); return; }
+  await loadStandingsMany([club]);
+  const ents = orderedEntries(club);
+  if(!ents.length){ openClubAdmin('Notifications de match', `<div class="profile-note">Aucune équipe de ${esc(club.name)} n'a de calendrier FFVolley publié pour le moment.</div>`); return; }
+  const cur = pushFollowsOf(club), curK = new Set(cur.map(f=> f.k)), whole = cur.length && cur[0].whole;
+  openClubAdmin('Me prévenir · ' + club.name, `
+    <div class="profile-note">Rappel la veille à 18h et score final, pour les équipes choisies. Réglages dans Profil → Notifications de match.</div>
+    <label class="pu-row"><input type="checkbox" id="pu-all" ${whole ? 'checked' : ''}><span><b>Tout le club</b><br><span style="color:var(--text-mid);font-size:12.5px;">${ents.length} équipe${ents.length > 1 ? 's' : ''}</span></span></label>
+    ${ents.map((e, i)=>`<label class="pu-row"><input type="checkbox" class="pu-e" data-i="${i}" ${whole || curK.has(entryKey(e)) ? 'checked' : ''}><span>${esc(entryTitle(e))}</span></label>`).join('')}
+    <button class="submit-btn" id="pu-save" style="margin-top:14px;">Enregistrer</button>`);
+  const all = document.getElementById('pu-all'), boxes = [...document.querySelectorAll('.pu-e')];
+  all.addEventListener('change', ()=> boxes.forEach(x=> x.checked = all.checked));
+  boxes.forEach(x=> x.addEventListener('change', ()=>{ all.checked = boxes.every(y=> y.checked); }));
+  document.getElementById('pu-save').addEventListener('click', async ()=>{
+    const pick = boxes.filter(x=> x.checked).map(x=> ents[+x.dataset.i]);
+    const first = !PUSH.follows.length;
+    PUSH.follows = PUSH.follows.filter(f=> f.cid !== club.id).concat(pick.map(e=> ({
+      cid: club.id, club: rawClubId(club), name: club.name, whole: all.checked, k: entryKey(e),
+      codent: e.codent || (e.lv === 'NAT' ? 'ABCCS' : ''), poule: e.poule || e.code,
+      teams: [...new Set((e.rows || []).filter(r=> r[6]).map(r=> r[1]))], lab: entryShort(e) }))).slice(0, 60);
+    const prev = PUSH.follows.slice();
+    const sub = (!PUSH.follows.length && Notification.permission !== 'granted') ? true : await syncPush(true);
+    if(!sub){ PUSH.follows = prev.filter(f=> f.cid !== club.id).concat(cur); closeClubAdmin();
+      if(Notification.permission !== 'granted') showToast('Notifications refusées par le navigateur', 'bell-off'); return; }
+    savePushLocal(); closeClubAdmin(); if(done) done();
+    showToast(pick.length ? 'Notifications activées' : 'Notifications désactivées pour ce club', pick.length ? 'bell' : 'bell-off');
+    if(first && pick.length && sub.endpoint) fetch(`${SUPABASE_URL}/functions/v1/push?test=1`, { method:'POST',
+      headers:{ 'Content-Type':'application/json', apikey: SUPABASE_ANON_KEY, Authorization:'Bearer ' + SUPABASE_ANON_KEY }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(()=>{});
+  });
+}
+function openPushSettings(){
+  const msg = pushBlockedMsg();
+  const byClub = {}; PUSH.follows.forEach(f=> (byClub[f.cid] = byClub[f.cid] || []).push(f));
+  const ids = Object.keys(byClub);
+  openClubAdmin('Notifications de match', `
+    ${msg ? `<div class="profile-note">${esc(msg)}</div>` : ''}
+    <label class="pu-sw"><span>Rappel la veille (18h)</span><input type="checkbox" id="pu-veille" ${PUSH.prefs.veille ? 'checked' : ''}></label>
+    <label class="pu-sw"><span>Score final</span><input type="checkbox" id="pu-score" ${PUSH.prefs.score ? 'checked' : ''}></label>
+    <div class="filter-section-label" style="padding:14px 0 6px;">Équipes suivies</div>
+    ${ids.length ? ids.map(id=>{ const l = byClub[id];
+      return `<div class="pu-sw"><span><b>${esc(l[0].name)}</b><br><span style="color:var(--text-mid);font-size:12.5px;">${l[0].whole ? 'Toutes les équipes' : esc(l.map(f=> f.lab).join(', '))}</span></span>
+        <button class="btn-ghost" data-pu-rm="${esc(id)}" style="color:var(--danger);">Retirer</button></div>`; }).join('')
+      : `<div class="profile-note">Aucune équipe suivie. Ouvre la fiche d'un club, onglet Matchs, puis « Me prévenir des matchs ».</div>`}`);
+  const upd = async ()=>{ savePushLocal(); if(PUSH.follows.length || ids.length) await syncPush(false); };
+  ['veille','score'].forEach(k=> document.getElementById('pu-' + k).addEventListener('change', e=>{ PUSH.prefs[k] = e.target.checked; upd(); }));
+  document.querySelectorAll('[data-pu-rm]').forEach(b=> b.addEventListener('click', async ()=>{
+    PUSH.follows = PUSH.follows.filter(f=> f.cid !== b.dataset.puRm); await syncPush(false); savePushLocal(); openPushSettings();
+  }));
+}
+{ const op = document.getElementById('open-push'); if(op) op.addEventListener('click', openPushSettings); renderPushCount(); }
 loadClubDetails();
 loadSpotPhotos();
 
