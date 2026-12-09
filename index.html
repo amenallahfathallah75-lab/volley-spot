@@ -780,6 +780,7 @@
   .avatar-wrap .avatar{ margin:0; }
   .avatar.has-photo, .home-account.has-photo{ background-size:cover; background-position:center; color:transparent; }
   .avatar-cam{ position:absolute; right:-4px; bottom:-2px; width:28px; height:28px; border-radius:50%; border:2px solid #fff; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+  .adm-gym{ border:1px solid var(--line); border-radius:12px; padding:9px; margin-top:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-card-hi); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
   .rk-upd{ font-size:11.5px; color:var(--text-low); text-align:center; margin-top:10px; }
@@ -2509,6 +2510,13 @@ function ovPatch(x, o){
   if(o.city) x.city = o.city;
   if(o.type_surface && x.type_surface !== 'gymnase' && o.type_surface !== 'gymnase') x.type_surface = o.type_surface;
   if(o.latitude != null && o.longitude != null){ x.latitude = o.latitude; x.longitude = o.longitude; x.geo_approx = false; x.geo_level = 0; }
+  /* Infos complètes d'un club corrigées par un administrateur. */
+  const e = o.extra;
+  if(e && typeof e === 'object'){
+    ['postcode','dep','address','gender','contact_email','contact_phone'].forEach(k=>{ if(e[k] != null) x[k] = e[k]; });
+    if(Array.isArray(e.categories)) x.categories = e.categories;
+    if(Array.isArray(e.gyms)){ x.gymsList = e.gyms; x.homeGym = e.gyms[0] || null; }
+  }
 }
 /* Corbeille : les points retirés restent en mémoire (et en base) pour pouvoir être restaurés. */
 const TRASH = new Map(); /* clé -> { kind:'spot'|'club', obj } */
@@ -2581,6 +2589,7 @@ function bindAdminBar(kind, target){
   const form = document.getElementById('admin-edit-form');
   sheetEl.querySelector('[data-adm="edit"]').addEventListener('click', ()=>{
     if(form.style.display === 'block'){ form.style.display = 'none'; return; }
+    if(isClub){ openClubFullEdit(target, editKey); return; }
     const isGym = target.type_surface === 'gymnase';
     form.innerHTML = `
       <label class="form-label">Nom</label><input class="form-input" id="adm-name" value="${esc(target.name||'')}">
@@ -2614,6 +2623,70 @@ function bindAdminBar(kind, target){
       closeSheet(); renderMarkers(); if(typeof updateLandingCounts === 'function') updateLandingCounts();
       TRASH.set(editKey, { kind: isClub ? 'club' : 'spot', obj: target });
       showToast('Point mis à la corbeille', 'trash-2');
+    }
+  });
+}
+/* Modification complète d'un club par un administrateur : identité, contact, catégories et gymnases
+   (enregistrés dans map_overrides.extra), plus un accès direct au logo et à la fiche (club_details). */
+function openClubFullEdit(club, key){
+  const g0 = (club.gymsList || []).map(g=> Object.assign({}, g));
+  const gymRow = (g, i)=> `<div class="adm-gym" data-i="${i}">
+      <div style="display:flex;align-items:center;gap:6px;"><b style="font-size:12.5px;">Gymnase ${i+1}${i===0?' (principal)':''}</b>
+        <button type="button" class="adm-gym-del" data-i="${i}" style="margin-left:auto;border:0;background:none;color:var(--danger);font-size:12px;cursor:pointer;">Retirer</button></div>
+      <input class="form-input" data-f="name" placeholder="Nom du gymnase" value="${esc(g.name||'')}">
+      <input class="form-input" data-f="address" placeholder="Adresse" value="${esc(g.address||'')}">
+      <div style="display:flex;gap:6px;"><input class="form-input" data-f="postcode" placeholder="Code postal" style="width:38%" value="${esc(g.postcode||'')}"><input class="form-input" data-f="city" placeholder="Ville" value="${esc(g.city||'')}"></div>
+      <input class="form-input" data-f="transport" placeholder="Accès / transports (facultatif)" value="${esc(g.transport||'')}">
+    </div>`;
+  openClubAdmin('Modifier ' + club.name, `
+    <div class="profile-note">Modification administrateur : les changements s'appliquent à tous les utilisateurs. Pour déplacer l'épingle sur la carte, utilise « Déplacer ».</div>
+    <button class="submit-btn" id="adm-open-card" type="button" style="background:var(--bg-card-hi);color:var(--text-hi);border:1px solid var(--line);"><i data-lucide="image" width="15" height="15"></i> Logo, présentation, horaires, liens…</button>
+    <label>Nom du club</label><input class="form-input" id="adm-c-name" maxlength="120" value="${esc(club.name||'')}">
+    <div style="display:flex;gap:8px;">
+      <div style="flex:1"><label>Ville</label><input class="form-input" id="adm-c-city" maxlength="80" value="${esc(club.city||'')}"></div>
+      <div style="width:34%"><label>Code postal</label><input class="form-input" id="adm-c-postcode" maxlength="10" value="${esc(club.postcode||'')}"></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <div style="width:34%"><label>Département</label><input class="form-input" id="adm-c-dep" maxlength="3" value="${esc(club.dep||'')}"></div>
+      <div style="flex:1"><label>Genre</label><select class="form-select" id="adm-c-gender">${['Mixte','Masculin','Féminin','Non renseigné'].map(x=>`<option ${club.gender===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    </div>
+    <label>Adresse du siège</label><input class="form-input" id="adm-c-address" maxlength="200" value="${esc(club.address||'')}">
+    <label>Email</label><input class="form-input" id="adm-c-email" type="email" maxlength="110" value="${esc(club.contact_email||'')}">
+    <label>Téléphone</label><input class="form-input" id="adm-c-phone" type="tel" maxlength="40" value="${esc(club.contact_phone||'')}">
+    <label>Codes des poules FFVolley <span style="font-weight:400">(séparés par des virgules, ex : 3MA, RMB)</span></label>
+    <input class="form-input" id="adm-c-cats" maxlength="300" value="${esc((club.categories||[]).join(', '))}">
+    <label>Gymnases</label><div id="adm-gyms"></div>
+    <button type="button" class="btn-ghost" id="adm-gym-add" style="width:100%;justify-content:center;margin-top:6px;"><i data-lucide="plus" width="15" height="15"></i> Ajouter un gymnase</button>
+    <div id="adm-c-err" style="color:var(--danger);font-size:12px;min-height:14px;margin-top:8px;"></div>
+    <button class="submit-btn" id="adm-c-save">Enregistrer les modifications</button>`);
+  let gyms = g0;
+  const readGyms = ()=> Array.from(document.querySelectorAll('#adm-gyms .adm-gym')).map(el=>{
+    const o = {}; el.querySelectorAll('[data-f]').forEach(i=>{ o[i.dataset.f] = i.value.trim(); }); return o; });
+  const drawGyms = ()=>{
+    document.getElementById('adm-gyms').innerHTML = gyms.map(gymRow).join('') || '<div class="cs-empty">Aucun gymnase.</div>';
+    document.querySelectorAll('#adm-gyms .adm-gym-del').forEach(b=> b.addEventListener('click', ()=>{ gyms = readGyms(); gyms.splice(+b.dataset.i, 1); drawGyms(); }));
+  };
+  drawGyms();
+  document.getElementById('adm-gym-add').addEventListener('click', ()=>{ gyms = readGyms(); gyms.push({ name:'', address:'', postcode:'', city: club.city || '', transport:'' }); drawGyms(); });
+  document.getElementById('adm-open-card').addEventListener('click', ()=>{ closeClubAdmin(); openEditForm(club); });
+  document.getElementById('adm-c-save').addEventListener('click', async ()=>{
+    const val = id=> document.getElementById(id).value.trim();
+    const name = val('adm-c-name'); if(!name){ document.getElementById('adm-c-err').textContent = 'Le nom est obligatoire.'; return; }
+    const email = val('adm-c-email');
+    if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ document.getElementById('adm-c-err').textContent = 'Adresse email invalide.'; return; }
+    const gl = readGyms().filter(g=> g.name || g.address);
+    const prev = (MAP_OV[key] || {});
+    const row = { key, label: club.name, hidden:false, name, city: val('adm-c-city') || null,
+      latitude: prev.latitude != null ? prev.latitude : null, longitude: prev.longitude != null ? prev.longitude : null,
+      extra: { postcode: val('adm-c-postcode'), dep: val('adm-c-dep'), address: val('adm-c-address'),
+        gender: document.getElementById('adm-c-gender').value, contact_email: email, contact_phone: val('adm-c-phone'),
+        categories: val('adm-c-cats').split(/[,;\s]+/).map(x=> x.toUpperCase()).filter(Boolean), gyms: gl } };
+    if(await saveMapOverride(row)){
+      const old = club.name;
+      ovPatch(club, row);
+      if(old !== club.name){ if(clubsByName[old] === club) delete clubsByName[old]; clubsByName[club.name] = club; }
+      renderMarkers(); if(typeof renderClubs === 'function') try{ renderClubs(true); }catch(e){}
+      closeClubAdmin(); showToast('Club mis à jour', 'check-circle'); openClubFromMap(club);
     }
   });
 }
@@ -4884,6 +4957,7 @@ function openEditForm(club){
   openClubAdmin('Fiche de ' + club.name, `
     <div style="font-size:12.5px;color:var(--text-mid)">Fiche complétée à <b id="cd-pct">${cp0.pct} %</b></div>
     <div class="cd-progress"><i id="cd-bar" style="width:${cp0.pct}%"></i></div>
+    ${IS_ADMIN ? `<button type="button" class="btn-ghost" id="cd-adm-core" style="width:100%;justify-content:center;margin-top:8px;"><i data-lucide="shield-check" width="15" height="15"></i> Nom, adresse, contact, gymnases (admin)</button>` : ''}
     <div id="cd-missing" style="font-size:11.5px;color:var(--text-mid);min-height:14px;">${cp0.missing.length ? 'À compléter : ' + esc(cp0.missing.join(', ')) : 'Fiche complète'}</div>
     <label>Logo du club</label>
     <div class="cd-logo-row">
@@ -4910,6 +4984,7 @@ function openEditForm(club){
     <label>Facebook</label><input class="form-input" id="cd-facebook" maxlength="200" value="${v('facebook')}">
     <div id="cd-err" style="color:var(--danger);font-size:12px;min-height:14px;margin-top:8px;"></div>
     <button class="submit-btn" id="cd-save">Enregistrer la fiche</button>`);
+  { const ac = document.getElementById('cd-adm-core'); if(ac) ac.addEventListener('click', ()=>{ closeClubAdmin(); openClubFullEdit(club, club.id); }); }
   let newLogo = d.logo || null;
   const TXT = ['recruiting_note','description','schedule','age_groups','ecole_volley','price','venue_note','contact_email','contact_phone','website','instagram','facebook'];
   const collect = ()=>{ const r = { logo:newLogo }; TXT.forEach(k=>{ r[k] = document.getElementById('cd-'+k).value.trim() || null; }); return r; };
