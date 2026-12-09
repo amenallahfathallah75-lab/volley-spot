@@ -2799,6 +2799,11 @@ function renderMarkers(){
   /* Clubs sans gymnase connu (plus de la moitié de l'annuaire) : affichés sur leur ville, sinon ils
      n'apparaîtraient qu'avec le filtre « Club ». Pas ceux placés au hasard dans leur département. */
   if(activeFilter==='tous') clubs.forEach(c=>{ if(isOrphanClub(c)) addOrphanClubMarker(c); });
+  /* Catégorie Beach : on y ajoute les clubs qui ont « beach » dans leur nom. */
+  if(activeFilter==='sable') clubs.forEach(c=>{ if(isBeachClub(c)) addOrphanClubMarker(c); });
+}
+function isBeachClub(c){
+  return /beach/i.test(c.name || '') && c.latitude!=null && c.longitude!=null && (!mapDepFilter || c.dep===mapDepFilter);
 }
 function isOrphanClub(c){
   return (!c.gymsList || !c.gymsList.length) && c.latitude!=null && c.longitude!=null && !(c.geo_level > 3)
@@ -2827,6 +2832,7 @@ function addSpotMarkerIncremental(s){
 }
 function addClubMarkerIncremental(c){
   if(activeFilter==='tous'){ if(isOrphanClub(c)) addOrphanClubMarker(c); return; }
+  if(activeFilter==='sable'){ if(isBeachClub(c)) addOrphanClubMarker(c); return; }
   if(renderedClubIds.has(c.id) || activeFilter!=='clubs' || !clubMatchesCategory(c, mapCategoryFilter)) return;
   if(mapDepFilter && c.dep!==mapDepFilter) return;
   const m = L.marker([c.latitude, c.longitude], { icon: makeClubIcon(c) });
@@ -3197,6 +3203,8 @@ function nearbySummary(lat, lon){
   }
   const lbl = { sable:['terrain de beach','terrains de beach'], herbe:['terrain de green','terrains de green'], bitume:['terrain de street','terrains de street'] }[f] || ['lieu','lieux'];
   const n = spots.filter(s=> s.type_surface===f && distKm(lat, lon, s.latitude, s.longitude) <= R).length;
+  const nb = f==='sable' ? clubs.filter(c=> isBeachClub(c) && distKm(lat, lon, c.latitude, c.longitude) <= R).length : 0;
+  if(nb) return `${n ? n + ' ' + (n>1?lbl[1]:lbl[0]) + ' et ' : ''}${nb} club${nb>1?'s':''} de beach à moins de ${R} km`;
   return n ? `${n} ${n>1?lbl[1]:lbl[0]} à moins de ${R} km` : `Aucun ${lbl[0]} à moins de ${R} km : dézoome pour en voir plus`;
 }
 /* Cadre la carte sur la personne et les 6 lieux les plus proches du filtre en cours (dans 15 km). */
@@ -3204,7 +3212,8 @@ function centerOnUser(lat, lon, announce){
   showUserOnMap(lat, lon);
   const f = activeFilter, pool = (!f || f==='tous' || f==='gymnase')
     ? clubs.filter(c=>c.latitude!=null).map(c=>[c.latitude, c.longitude])
-    : spots.filter(s=>s.type_surface===f).map(s=>[s.latitude, s.longitude]);
+    : spots.filter(s=>s.type_surface===f).map(s=>[s.latitude, s.longitude])
+        .concat(f==='sable' ? clubs.filter(isBeachClub).map(c=>[c.latitude, c.longitude]) : []);
   const near = pool.map(p=>[distKm(lat, lon, p[0], p[1]), p]).filter(x=>x[0] <= 15).sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1]);
   if(near.length){
     const b = L.latLngBounds([[lat, lon], ...near]);
