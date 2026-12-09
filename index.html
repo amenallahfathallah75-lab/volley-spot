@@ -780,6 +780,24 @@
   .avatar-wrap .avatar{ margin:0; }
   .avatar.has-photo, .home-account.has-photo{ background-size:cover; background-position:center; color:transparent; }
   .avatar-cam{ position:absolute; right:-4px; bottom:-2px; width:28px; height:28px; border-radius:50%; border:2px solid #fff; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+  .photo-pin{ width:42px; height:42px; border-radius:50%; border:3px solid var(--c); background:#fff; position:relative; box-shadow:0 2px 6px rgba(0,0,0,.3); box-sizing:border-box; }
+  .photo-pin img{ width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
+  .photo-pin span{ position:absolute; right:-6px; bottom:-6px; width:20px; height:20px; border-radius:50%; background:var(--c); border:2px solid #fff; font-size:10.5px; display:flex; align-items:center; justify-content:center; }
+  .sp-gal{ position:relative; height:190px; background:var(--bg-card-hi); }
+  .sp-track{ display:flex; height:100%; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .sp-track::-webkit-scrollbar{ display:none; }
+  .sp-slide{ flex:0 0 100%; height:100%; scroll-snap-align:start; position:relative; }
+  .sp-slide img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .sp-tag{ position:absolute; top:8px; left:8px; background:rgba(0,0,0,.62); color:#fff; font-size:11px; font-weight:600; padding:3px 9px; border-radius:99px; }
+  .sp-count{ position:absolute; top:8px; right:8px; background:rgba(0,0,0,.62); color:#fff; font-size:11px; padding:3px 9px; border-radius:99px; }
+  .sp-thumbs{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 4px; }
+  .sp-th{ flex:0 0 62px; height:48px; border-radius:9px; background:var(--bg-card-hi) center/cover; border:0; padding:0; cursor:pointer; position:relative; }
+  .sp-th.sel{ outline:2.5px solid var(--accent); outline-offset:1px; }
+  .sp-th.pend{ opacity:.55; }
+  .sp-th.cov::after{ content:'★'; position:absolute; right:3px; bottom:1px; color:#fff; font-size:12px; text-shadow:0 1px 2px #000; }
+  .sp-add{ flex:0 0 62px; height:48px; border-radius:9px; border:1.5px dashed var(--line); background:none; color:var(--text-mid); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .sp-acts{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .sp-acts button{ font-size:12px; padding:6px 10px; }
   .adm-gym{ border:1px solid var(--line); border-radius:12px; padding:9px; margin-top:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-card-hi); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
@@ -2393,6 +2411,15 @@ function makeIcon(kind, meta){
   });
 }
 
+/* Terrain avec une photo validée : épingle ronde avec la miniature et une pastille du type. */
+function makeSpotIcon(s){
+  const meta = SURFACE_META[s.type_surface];
+  const cov = (typeof spotCover === 'function') ? spotCover(s) : null;
+  if(!cov) return makeIcon('spot', meta);
+  return L.divIcon({ className:'',
+    html:`<div class="photo-pin" style="--c:${meta.color}"><img src="${esc(photoUrl(cov))}" alt="" loading="lazy"><span>${meta.emoji}</span></div>`,
+    iconSize:[46,46], iconAnchor:[23,23], popupAnchor:[0,-22] });
+}
 function makeClubIcon(club){
   return L.divIcon({
     className:'',
@@ -2502,6 +2529,9 @@ function mergeDuplicateGyms(){
    administrateurs. Elles sont appliquées par-dessus les données d'origine à
    chaque affichage ; annuler une correction rétablit le point d'origine. */
 let MAP_OV = {};
+/* Photos des terrains (voir plus bas) : déclarées tôt car renderMarkers() s'en sert dès le démarrage. */
+const PHOTO_SURF = new Set(['sable','herbe','bitume']);
+let SPOT_PHOTOS = {};
 try{ MAP_OV = JSON.parse(localStorage.getItem('vs_map_ov') || '{}') || {}; }catch(e){ MAP_OV = {}; }
 function ovKey(o){ return (o && o.type_surface === 'gymnase' && o.geo_key) ? 'g:' + o.geo_key : (o ? o.id : ''); }
 function ovPatch(x, o){
@@ -2790,7 +2820,7 @@ function renderMarkers(){
   spots.filter(passesFilter).forEach(s=>{
     const gymClub = (s.type_surface==='gymnase' && s.usedByClubs && s.usedByClubs.length)
       ? (s.usedByClubs.map(n=>clubsByName[n]).find(Boolean) || null) : null;
-    const icon = gymClub ? makeGymClubIcon(gymClub) : makeIcon('spot', SURFACE_META[s.type_surface]);
+    const icon = gymClub ? makeGymClubIcon(gymClub) : makeSpotIcon(s);
     const m = L.marker([s.latitude, s.longitude], { icon });
     m.on('click', ()=> gymClub ? openClubFromMap(gymClub) : openSheet(s.id));
     m.addTo(markersLayer);
@@ -2824,7 +2854,7 @@ function addSpotMarkerIncremental(s){
   if(renderedSpotIds.has(s.id) || activeFilter==='clubs' || !passesFilter(s)) return;
   const gymClub = (s.type_surface==='gymnase' && s.usedByClubs && s.usedByClubs.length)
     ? (s.usedByClubs.map(n=>clubsByName[n]).find(Boolean) || null) : null;
-  const icon = gymClub ? makeGymClubIcon(gymClub) : makeIcon('spot', SURFACE_META[s.type_surface]);
+  const icon = gymClub ? makeGymClubIcon(gymClub) : makeSpotIcon(s);
   const m = L.marker([s.latitude, s.longitude], { icon });
   m.on('click', ()=> gymClub ? openClubFromMap(gymClub) : openSheet(s.id));
   m.addTo(markersLayer);
@@ -3421,6 +3451,7 @@ function openSheet(spotId){
   currentSheetClubId = panelClub ? panelClub.id : null;
   if(panelClub) bindClubStandings(panelClub);
   bindAdminBar('spot', spot);
+  bindSpotPhotos(spot);
   addNearbyTransport(spot);
   const checkinBtn = document.getElementById('btn-checkin');
   if(checkinBtn){
@@ -4865,6 +4896,7 @@ async function loadMyClaims(){
     MY_CLAIMS = {}; (data||[]).forEach(c=>{ MY_CLAIMS[c.club_id] = c.status; });
     const { data: adm } = await sb.rpc('is_admin'); IS_ADMIN = !!adm;
     if(IS_ADMIN) refreshEsSnapshot(false);
+    loadSpotPhotos();
   }catch(e){}
 }
 /* Logo envoyé par le club : il remplace celui de l'annuaire. */
@@ -5059,6 +5091,8 @@ async function renderAdminPanel(){
     sb.from('user_spots').select('id,name,city,type_surface,latitude,longitude,created_at').eq('status','pending').order('created_at'),
     sb.from('page_views').select('day,kind,views').gte('day', since)
   ]);
+  const photosP = Object.values(SPOT_PHOTOS).flat().filter(p=> p.status === 'pending');
+  const spotOfKey = k => spots.find(x=> ovKey(x) === k);
   const today = new Date().toISOString().slice(0,10), weekAgo = new Date(Date.now() - 7*864e5).toISOString().slice(0,10);
   const sum = f => (views||[]).filter(f).reduce((a,v)=>a+v.views,0);
   const statsHTML = `<div class="filter-section-label" style="padding:4px 0 8px;">Visites (sans cookie)</div>
@@ -5070,11 +5104,14 @@ async function renderAdminPanel(){
     </div>` + usageStatsHTML(views||[], weekAgo);
   const clubName = id => (clubs.find(c=>c.id==='club_'+id)||{}).name || id;
   box.innerHTML = statsHTML + `<div class="filter-section-label" style="padding:4px 0 8px;">Modération</div>` +
-    ((claims||[]).length || (spotsP||[]).length ? '' : `<div class="profile-note">Rien à valider pour l'instant.</div>`) +
+    ((claims||[]).length || (spotsP||[]).length || photosP.length ? '' : `<div class="profile-note">Rien à valider pour l'instant.</div>`) +
     (claims||[]).map(c=>`<div class="admin-item"><b>Gestion : ${esc(clubName(c.club_id))}</b><br>${esc(c.role||'')} · ${esc(c.contact_email||'')}<br><span style="color:var(--text-mid)">${esc(c.message||'')}</span>
       <div class="row"><button data-claim="${c.id}" data-st="rejected">Refuser</button><button class="ok" data-claim="${c.id}" data-st="approved">Valider</button></div></div>`).join('') +
     (spotsP||[]).map(s=>`<div class="admin-item"><b>Terrain : ${esc(s.name)}</b><br>${esc(s.city)} · ${esc((SURFACE_META[s.type_surface]||{}).label||s.type_surface)} · <a href="https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}" target="_blank" rel="noopener">voir la position</a>
       <div class="row"><button data-spot="${s.id}" data-st="rejected">Refuser</button><button class="ok" data-spot="${s.id}" data-st="approved">Publier</button></div></div>`).join('') +
+    photosP.map(p=>{ const sp = spotOfKey(p.spot_key); return `<div class="admin-item"><b>Photo : ${esc(sp ? sp.name : p.spot_key)}</b>${sp ? ' · ' + esc(sp.city || '') : ''}
+      <img src="${esc(photoUrl(p))}" alt="" loading="lazy" style="display:block;width:100%;max-height:200px;object-fit:cover;border-radius:10px;margin-top:6px;">
+      <div class="row"><button data-ph="${p.id}" data-pa="delete">Refuser</button>${sp ? `<button data-ph-open="${esc(sp.id)}">Voir</button>` : ''}<button class="ok" data-ph="${p.id}" data-pa="approve">Valider</button></div></div>`; }).join('') +
     `<div class="profile-note" style="margin-top:10px;">Pour modifier, déplacer ou supprimer un point : ouvre sa fiche sur la carte, la rubrique « Administration » est en bas.</div>` +
     adminOverridesHTML() + adminTrashHTML() +
     `<div class="filter-section-label" style="padding:14px 0 8px;">Terrains extérieurs (ministère des Sports)</div>
@@ -5089,12 +5126,130 @@ async function renderAdminPanel(){
     showToast(ok ? 'Copie des terrains mise à jour' : 'Mise à jour impossible (site du ministère indisponible ?)', ok ? 'check' : 'alert-circle');
     renderAdminPanel();
   });
+  box.querySelectorAll('[data-ph]').forEach(b=> b.addEventListener('click', ()=>{ const p = photosP.find(x=> x.id === b.dataset.ph); if(p) spotPhotoAction(null, p, b.dataset.pa); }));
+  box.querySelectorAll('[data-ph-open]').forEach(b=> b.addEventListener('click', ()=>{ if(typeof showView === 'function') try{ showView('map'); }catch(e){} openSheet(b.dataset.phOpen); }));
   box.querySelectorAll('[data-trash-restore]').forEach(b=>b.addEventListener('click', ()=>{ b.disabled = true; restoreFromTrash(b.dataset.trashRestore); }));
   box.querySelectorAll('[data-ov-undo]').forEach(b=>b.addEventListener('click', ()=>{ if(confirm('Annuler cette modification et rétablir le point d’origine ?')) undoMapOverride(b.dataset.ovUndo); }));
   box.querySelectorAll('[data-claim]').forEach(b=>b.addEventListener('click', async ()=>{ await sb.from('club_claims').update({ status:b.dataset.st }).eq('id', b.dataset.claim); showToast(b.dataset.st==='approved'?'Demande validée':'Demande refusée','check-circle'); renderAdminPanel(); }));
   box.querySelectorAll('[data-spot]').forEach(b=>b.addEventListener('click', async ()=>{ await sb.from('user_spots').update({ status:b.dataset.st }).eq('id', b.dataset.spot); showToast(b.dataset.st==='approved'?'Terrain publié':'Terrain refusé','check-circle'); renderAdminPanel(); if(b.dataset.st==='approved') loadUserSpots(); }));
 }
+/* ===================== PHOTOS DES TERRAINS (beach, green, street) =====================
+   Table spot_photos + stockage « spot-photos ». Une photo envoyée par un compte connecté reste
+   « en attente » (visible par son auteur et les admins) jusqu'à validation. La miniature
+   (is_cover, sinon la première validée) sert d'épingle sur la carte. */
+function photoUrl(p){ return sb.storage.from('spot-photos').getPublicUrl(p.path).data.publicUrl; }
+function spotPhotoList(spot){
+  return (SPOT_PHOTOS[ovKey(spot)] || []).filter(p=> p.status === 'approved' || IS_ADMIN || (myUid && p.user_id === myUid));
+}
+function spotCover(s){
+  if(!s || !PHOTO_SURF.has(s.type_surface)) return null;
+  const a = (SPOT_PHOTOS[ovKey(s)] || []).filter(p=> p.status === 'approved');
+  return a.find(p=> p.is_cover) || a[0] || null;
+}
+async function loadSpotPhotos(){
+  if(!SB_ON) return;
+  try{
+    const { data, error } = await sb.from('spot_photos').select('*').order('created_at');
+    if(error) return;
+    SPOT_PHOTOS = {};
+    (data || []).forEach(r=>{ (SPOT_PHOTOS[r.spot_key] = SPOT_PHOTOS[r.spot_key] || []).push(r); });
+    renderMarkers();
+  }catch(e){}
+}
+function fitJpeg(file, max){
+  return new Promise((res, rej)=>{
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const tryQ = q => c.toBlob(b=>{ if(!b) return rej(new Error('conversion')); if(b.size > 1400000 && q > .5) return tryQ(q - .12); res(b); }, 'image/jpeg', q);
+      tryQ(.84);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error('image illisible')); };
+    img.src = url;
+  });
+}
+async function uploadSpotPhoto(spot, file){
+  if(!SB_ON || !myProfile || !myUid) return;
+  try{
+    showToast('Envoi de la photo…', 'loader');
+    const blob = await fitJpeg(file, 1600);
+    const path = myUid + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.jpg';
+    const { error } = await sb.storage.from('spot-photos').upload(path, blob, { contentType:'image/jpeg', cacheControl:'31536000' });
+    if(error) throw error;
+    const { error: e2 } = await sb.from('spot_photos').insert({ spot_key: ovKey(spot), path });
+    if(e2){ await sb.storage.from('spot-photos').remove([path]); throw e2; }
+    showToast(IS_ADMIN ? 'Photo ajoutée, à valider ci-dessous' : 'Merci ! La photo sera visible après validation', 'check-circle');
+    await loadSpotPhotos(); openSheet(spot.id);
+  }catch(e){
+    const m = String(e.message || e);
+    showToast(/row-level|policy/i.test(m) ? 'Tu as déjà 10 photos en attente de validation' : 'Envoi impossible : ' + m, 'alert-circle');
+  }
+}
+async function spotPhotoAction(spot, p, act){
+  try{
+    if(act === 'delete'){
+      if(!confirm('Supprimer cette photo ?')) return;
+      await sb.storage.from('spot-photos').remove([p.path]);
+      const { error } = await sb.from('spot_photos').delete().eq('id', p.id); if(error) throw error;
+      showToast('Photo supprimée', 'trash-2');
+    }else if(act === 'approve'){
+      const { error } = await sb.from('spot_photos').update({ status:'approved' }).eq('id', p.id); if(error) throw error;
+      showToast('Photo validée', 'check-circle');
+    }else if(act === 'cover'){
+      await sb.from('spot_photos').update({ is_cover:false }).eq('spot_key', p.spot_key).neq('id', p.id);
+      const { error } = await sb.from('spot_photos').update({ is_cover:true, status:'approved' }).eq('id', p.id); if(error) throw error;
+      showToast('Miniature de la carte mise à jour', 'star');
+    }
+    await loadSpotPhotos(); if(spot) openSheet(spot.id); else renderAdminPanel();
+  }catch(e){ showToast('Action impossible : ' + (e.message || e), 'alert-circle'); }
+}
+function bindSpotPhotos(spot){
+  if(!PHOTO_SURF.has(spot.type_surface)) return;
+  const list = spotPhotoList(spot), cov = spotCover(spot);
+  const tagOf = p => p.status === 'pending' ? 'En attente de validation' : (cov && p.id === cov.id ? '★ Miniature' : '');
+  const head = sheetEl.querySelector('.sheet-photo');
+  if(head && list.length){
+    head.outerHTML = `<div class="sp-gal"><div class="sp-track" id="sp-track">${list.map(p=>`<div class="sp-slide"><img src="${esc(photoUrl(p))}" alt="Photo du terrain" loading="lazy">${tagOf(p) ? `<b class="sp-tag">${tagOf(p)}</b>` : ''}</div>`).join('')}</div>
+      ${list.length > 1 ? `<div class="sp-count" id="sp-count">1/${list.length}</div>` : ''}</div>`;
+  }
+  const headEl = sheetEl.querySelector('.sheet-head'); if(!headEl) return;
+  headEl.insertAdjacentHTML('afterend', `<div class="module" id="sp-mod" style="margin-top:12px;">
+    <div class="module-title"><i data-lucide="camera" width="14" height="14"></i> Photos${list.length ? ' (' + list.length + ')' : ''}</div>
+    <div class="sp-thumbs">${list.map((p,i)=>`<button class="sp-th${p.status==='pending'?' pend':''}${cov && p.id===cov.id?' cov':''}" data-i="${i}" style="background-image:url('${esc(photoUrl(p))}')" aria-label="Photo ${i+1}"></button>`).join('')}
+      <button class="sp-add" id="sp-add" aria-label="Ajouter une photo"><i data-lucide="camera" width="18" height="18"></i></button>
+      <input type="file" id="sp-file" accept="image/*" hidden></div>
+    <div class="sp-acts" id="sp-acts"></div>
+    ${list.length ? '' : `<div style="font-size:12px;color:var(--text-mid);margin-top:4px;">Pas encore de photo. Ajoute la première : elle sera publiée après validation.</div>`}
+  </div>`);
+  refreshIcons();
+  const track = document.getElementById('sp-track'), count = document.getElementById('sp-count');
+  if(track && count) track.addEventListener('scroll', ()=>{ count.textContent = (Math.round(track.scrollLeft / track.clientWidth) + 1) + '/' + list.length; }, { passive:true });
+  const acts = document.getElementById('sp-acts');
+  const select = i => {
+    sheetEl.querySelectorAll('.sp-th').forEach(b=> b.classList.toggle('sel', +b.dataset.i === i));
+    if(track) track.scrollTo({ left: i * track.clientWidth, behavior:'smooth' });
+    const p = list[i], mine = myUid && p.user_id === myUid, b = [];
+    if(IS_ADMIN && p.status === 'pending') b.push(['approve','check','Valider']);
+    if(IS_ADMIN && !(cov && cov.id === p.id)) b.push(['cover','star','Miniature de la carte']);
+    if(IS_ADMIN || mine) b.push(['delete','trash-2','Supprimer']);
+    acts.innerHTML = b.map(([a,ic,l])=>`<button class="btn-ghost" data-pa="${a}"${a==='delete'?' style="color:var(--danger)"':''}><i data-lucide="${ic}" width="14" height="14"></i> ${l}</button>`).join('');
+    refreshIcons();
+    acts.querySelectorAll('[data-pa]').forEach(x=> x.addEventListener('click', ()=> spotPhotoAction(spot, p, x.dataset.pa)));
+  };
+  sheetEl.querySelectorAll('.sp-th').forEach(b=> b.addEventListener('click', ()=> select(+b.dataset.i)));
+  const file = document.getElementById('sp-file');
+  document.getElementById('sp-add').addEventListener('click', ()=>{
+    if(SB_ON && myProfile && myUid) file.click();
+    else requireProfile(()=> openSheet(spot.id));
+  });
+  file.addEventListener('change', ()=>{ const f = file.files && file.files[0]; if(f) uploadSpotPhoto(spot, f); });
+}
 loadClubDetails();
+loadSpotPhotos();
 
 /* ===================== TOURNOIS =====================
    Les clubs (gestionnaires validés) annoncent leurs tournois : affiche, dates, lieu, lien d'inscription. */
