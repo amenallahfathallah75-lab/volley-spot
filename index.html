@@ -1101,6 +1101,14 @@
   html[data-theme="dark"] .wk-info, html[data-theme="dark"] .home-tab, html[data-theme="dark"] .home-fav-list .home-empty, html[data-theme="dark"] #home-weekend .wk-sum, html[data-theme="dark"] #home-weekend .home-empty,
   html[data-theme="dark"] #home-weekend .wk-list{ background:var(--bg-card-hi); border-color:var(--line); }
   html[data-theme="dark"] .map-topbar .brand-row, html[data-theme="dark"] .map-topbar .search-row, html[data-theme="dark"] .map-topbar .filter-row{ background:rgba(23,38,42,.96); }
+  html[data-theme="dark"] .home-fav-actions a:not(.main), html[data-theme="dark"] .home-fav-actions button:not(.main){ background:var(--bg-card-hi); border-color:#3A4E53; color:#fff; }
+  html[data-theme="dark"] .club-marker-label{ background:rgba(23,38,42,.95); color:var(--text-hi); border-color:var(--line); }
+  /* Mobile : en-tête de la carte (logo, recherche, filtres) d'un seul bloc. */
+  @media (max-width:1023px){
+    .map-topbar{ background:rgba(247,249,243,.97); border-radius:0 0 22px 22px; box-shadow:0 6px 20px rgba(24,43,46,.16); padding-bottom:12px; }
+    html[data-theme="dark"] .map-topbar{ background:rgba(16,28,31,.97); box-shadow:0 6px 20px rgba(0,0,0,.45); }
+    html[data-theme="dark"] .map-topbar .brand-row, html[data-theme="dark"] .map-topbar .search-row, html[data-theme="dark"] .map-topbar .filter-row{ background:transparent; }
+  }
   html[data-theme="dark"] .home-name, html[data-theme="dark"] .home-round, html[data-theme="dark"] .home-sec-title, html[data-theme="dark"] .home-fav-name, html[data-theme="dark"] .home-empty b, html[data-theme="dark"] .home-tab, html[data-theme="dark"] .wk-info,
   html[data-theme="dark"] .wk-tog, html[data-theme="dark"] .transport-btn, html[data-theme="dark"] .cat-pill.cp-v, html[data-theme="dark"] .cs-banner .cat-pill.cp-v{ color:var(--text-hi); }
   html[data-theme="dark"] .home-round .ring{ border-color:#5B7FA8; }
