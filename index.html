@@ -822,6 +822,32 @@
   .pill-tip input{ width:16px; height:16px; accent-color:#D2432F; }
   .pill-tip button{ border:0; background:#D2432F; color:#fff; font:inherit; font-weight:700; padding:6px 14px; border-radius:99px; cursor:pointer; }
   html[data-theme="dark"] .pill-tip, html[data-theme="dark"] .pill-tip::before{ background:#2A4A6E; }
+  .fav-sync{ display:flex; gap:10px; align-items:center; background:var(--bg-card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:12px; color:var(--text-mid); }
+  .fav-sync.on{ color:#0F6E56; }
+  .fav-sync div{ flex:1; display:flex; flex-direction:column; }
+  .fav-sync b{ font-size:13.5px; color:var(--text-hi); }
+  .fav-sync span{ font-size:12px; color:var(--text-mid); }
+  .fav-sync button{ border:1px solid var(--line); background:var(--bg-card-hi); color:var(--text-hi); font:inherit; font-weight:700; font-size:12.5px; padding:7px 11px; border-radius:99px; cursor:pointer; }
+  .rc-tabs{ display:flex; background:var(--bg-card-hi); border:1px solid var(--line); border-radius:99px; padding:3px; margin-bottom:10px; }
+  .rc-tabs button{ flex:1; border:0; background:none; font:inherit; font-size:12.5px; font-weight:700; color:var(--text-mid); padding:8px 4px; border-radius:99px; cursor:pointer; }
+  .rc-tabs button.on{ background:#182B2E; color:#fff; }
+  html[data-theme="dark"] .rc-tabs button.on{ background:var(--dk-navy); }
+  .rc-card{ background:var(--bg-card); border:1px solid var(--line); border-radius:14px; padding:11px 12px; margin-top:9px; }
+  .rc-card h4{ margin:0; font-size:14.5px; display:flex; justify-content:space-between; gap:8px; color:var(--text-hi); }
+  .rc-card h4 small{ font-weight:500; font-size:11.5px; color:var(--text-low); white-space:nowrap; }
+  .rc-sub{ font-size:12.5px; color:var(--text-mid); margin-top:2px; }
+  .rc-body{ font-size:13px; color:var(--text-hi); margin-top:6px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .rc-tags{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .rc-tag{ font-size:11px; font-weight:700; padding:3px 8px; border-radius:99px; background:var(--bg-card-hi); color:var(--text-mid); border:1px solid var(--line); }
+  .rc-tag.pend{ background:#FAEEDA; color:#633806; border-color:#FAEEDA; }
+  .rc-acts{ display:flex; gap:7px; margin-top:9px; flex-wrap:wrap; }
+  .rc-acts button, .rc-acts a{ border:1px solid var(--line); background:var(--bg-card-hi); color:var(--text-hi); font:inherit; font-weight:700; font-size:12.5px; padding:7px 12px; border-radius:99px; cursor:pointer; text-decoration:none; }
+  .rc-acts .pri{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .rc-filters{ display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin-bottom:4px; }
+  .rc-filters select{ flex:1 1 100%; }
+  #recru-body textarea{ font:inherit; font-size:14px; }
+  .rc-reply{ background:var(--bg-card-hi); border-radius:10px; padding:8px 10px; margin-top:7px; font-size:12.5px; }
+  .rc-reply b{ display:block; font-size:12px; color:var(--text-mid); }
   .adm-gym{ border:1px solid var(--line); border-radius:12px; padding:9px; margin-top:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-card-hi); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
@@ -1244,6 +1270,7 @@
       <button class="home-round" data-home="tournois" role="listitem"><span class="ring"><span class="disc disc-art"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><clipPath id="hs-tournois"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#hs-tournois)"><rect width="100" height="100" fill="#1E3550"></rect><circle cx="20" cy="26" r="3" fill="#D2432F"></circle><circle cx="80" cy="30" r="3" fill="#3FA34D"></circle><rect x="72" y="68" width="6" height="6" fill="#7C5CD6" transform="rotate(20 75 71)"></rect><rect x="18" y="64" width="6" height="6" fill="#F2A65A" transform="rotate(-25 21 67)"></rect><circle cx="28" cy="46" r="2.4" fill="#FFFFFF"></circle><circle cx="76" cy="50" r="2.4" fill="#FFFFFF"></circle><path d="M34 34h32v12a16 16 0 0 1-32 0z" fill="#E0A100"></path><path d="M34 37h-7a8 8 0 0 0 10 10M66 37h7a8 8 0 0 1-10 10" stroke="#E0A100" stroke-width="3.5" fill="none"></path><path d="M47 61h6v9h-6z" fill="#C98A00"></path><rect x="37" y="70" width="26" height="7" rx="2" fill="#E0A100"></rect><g transform="translate(38.00 12.00) scale(1.000)"><circle cx="12" cy="12" r="10" fill="#FFF4D6" stroke="#7A5200" stroke-width="1.6"></circle><g fill="none" stroke="#7A5200" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.1 7.1a16.55 16.55 0 0 1 10.9 4"></path><path d="M12 12a12.6 12.6 0 0 1-8.7 5"></path><path d="M16.8 13.6a16.55 16.55 0 0 1-9 7.5"></path><path d="M20.7 17a12.8 12.8 0 0 0-8.7-5 13.3 13.3 0 0 1 0-10"></path><path d="M6.3 3.8a16.55 16.55 0 0 0 1.9 11.5"></path></g></g></g></svg></span></span><span class="lbl">Tournois</span></button>
       <button class="home-round" data-home="bitume" role="listitem"><span class="ring"><span class="disc disc-art"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><clipPath id="hs-bitume"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#hs-bitume)"><rect width="100" height="100" fill="#7C5CD6"></rect><rect x="4" y="34" width="18" height="40" fill="#241B48"></rect><rect x="24" y="22" width="22" height="52" fill="#2E2360"></rect><rect x="52" y="30" width="16" height="44" fill="#241B48"></rect><rect x="70" y="16" width="26" height="58" fill="#2E2360"></rect><path d="M29 30h4M37 30h4M29 38h4M37 46h4M75 24h4M84 24h4M75 34h4M84 44h4M8 42h4M56 40h4" stroke="#FFD27A" stroke-width="3"></path><rect y="74" width="100" height="26" fill="#3A3A44"></rect><path d="M6 86h88" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="8 6"></path><g transform="translate(50.00 50.00) scale(1.000)"><circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#182B2E" stroke-width="1.6"></circle><g fill="none" stroke="#182B2E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.1 7.1a16.55 16.55 0 0 1 10.9 4"></path><path d="M12 12a12.6 12.6 0 0 1-8.7 5"></path><path d="M16.8 13.6a16.55 16.55 0 0 1-9 7.5"></path><path d="M20.7 17a12.8 12.8 0 0 0-8.7-5 13.3 13.3 0 0 1 0-10"></path><path d="M6.3 3.8a16.55 16.55 0 0 0 1.9 11.5"></path></g></g></g></svg></span></span><span class="lbl">Street</span></button>
       <button class="home-round" data-home="herbe" role="listitem"><span class="ring"><span class="disc disc-art"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><clipPath id="hs-herbe"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#hs-herbe)"><rect width="100" height="100" fill="#BFE3E0"></rect><circle cx="78" cy="24" r="9" fill="#FFF1B8"></circle><path d="M-5 70Q30 40 60 62T105 56V100H-5z" fill="#2F9E5B"></path><path d="M-5 84Q40 66 105 80V100H-5z" fill="#1B8A7E"></path><circle cx="24" cy="46" r="12" fill="#2C7A4B"></circle><path d="M24 56v14" stroke="#5B3A1E" stroke-width="3"></path><g transform="translate(46.00 52.00) scale(1.000)"><circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#182B2E" stroke-width="1.6"></circle><g fill="none" stroke="#182B2E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.1 7.1a16.55 16.55 0 0 1 10.9 4"></path><path d="M12 12a12.6 12.6 0 0 1-8.7 5"></path><path d="M16.8 13.6a16.55 16.55 0 0 1-9 7.5"></path><path d="M20.7 17a12.8 12.8 0 0 0-8.7-5 13.3 13.3 0 0 1 0-10"></path><path d="M6.3 3.8a16.55 16.55 0 0 0 1.9 11.5"></path></g></g></g></svg></span></span><span class="lbl">Green</span></button>
+      <button class="home-round" data-home="recru" role="listitem"><span class="ring"><span class="disc disc-art"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><clipPath id="hs-recru"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#hs-recru)"><rect width="100" height="100" fill="#FBE7E2"></rect><rect x="22" y="30" width="56" height="44" rx="7" fill="#fff" stroke="#182B2E" stroke-width="3"></rect><path d="M40 30v-6a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6" fill="none" stroke="#182B2E" stroke-width="3"></path><circle cx="50" cy="48" r="8" fill="#D2432F"></circle><path d="M36 68c2-8 8-12 14-12s12 4 14 12" fill="#D2432F"></path></g></svg></span></span><span class="lbl">Recrutement</span></button>
       <button class="home-round" data-home="jeunes" role="listitem"><span class="ring"><span class="disc disc-art"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><clipPath id="hs-jeunes"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#hs-jeunes)"><rect width="100" height="100" fill="#E8F5E4"></rect><rect y="74" width="100" height="26" fill="#8A5A34"></rect><path d="M50 76V40" stroke="#3FA34D" stroke-width="4" stroke-linecap="round"></path><path d="M50 50c0-13 10-22 23-22 0 13-10 22-23 22z" fill="#3FA34D"></path><path d="M50 58c0-10-9-16-19-16 0 10 9 16 19 16z" fill="#69C267"></path><g transform="translate(19.20 13.20) scale(0.900)"><circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#182B2E" stroke-width="1.6"></circle><g fill="none" stroke="#182B2E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.1 7.1a16.55 16.55 0 0 1 10.9 4"></path><path d="M12 12a12.6 12.6 0 0 1-8.7 5"></path><path d="M16.8 13.6a16.55 16.55 0 0 1-9 7.5"></path><path d="M20.7 17a12.8 12.8 0 0 0-8.7-5 13.3 13.3 0 0 1 0-10"></path><path d="M6.3 3.8a16.55 16.55 0 0 0 1.9 11.5"></path></g></g></g></svg></span></span><span class="lbl">Jeunes</span></button>
     </div>
     <button class="hr-next" id="hr-next" aria-label="Voir les autres choix"><i data-lucide="chevron-right" width="18" height="18"></i></button>
@@ -1380,7 +1407,7 @@
       <div class="page-title">Favoris</div>
       <div class="page-sub">Tes clubs et terrains enregistrés.</div>
     </div>
-    <div class="page-content" id="favorites-list"></div>
+    <div class="page-content"><div id="fav-sync"></div><div id="favorites-list"></div></div>
   </div>
 
   <!-- ===================== PROFILE VIEW ===================== -->
@@ -1504,6 +1531,17 @@
         <button class="legend-close-btn" id="youth-close" aria-label="Fermer"><i data-lucide="x" width="18" height="18"></i></button>
       </div>
       <div id="youth-body"></div>
+    </div>
+  </div>
+
+  <!-- ===================== RECRUTEMENT ===================== -->
+  <div class="modal-backdrop" id="recru-backdrop">
+    <div class="modal-card tourn-card-wrap">
+      <div class="legend-title">
+        <span id="recru-title">Recrutement</span>
+        <button class="legend-close-btn" id="recru-close" aria-label="Fermer"><i data-lucide="x" width="18" height="18"></i></button>
+      </div>
+      <div id="recru-body"></div>
     </div>
   </div>
 
@@ -2300,6 +2338,38 @@ async function loadFavorites(){
 async function saveFavorites(){
   if(typeof renderHome === 'function') try{ renderHome(); }catch(e){}
   try{ await window.storage.set(FAVORITES_KEY, JSON.stringify([...favorites]), false); }catch(e){}
+  pushFavoritesSoon();
+}
+/* Favoris liés au compte (table user_favorites). Première connexion sur un appareil : on fusionne
+   (compte d'abord, puis ce qui n'était que sur le téléphone). Ensuite le compte fait foi au chargement
+   et chaque changement y est renvoyé. */
+let favPushT = null, FAV_SYNCED = false;
+function pushFavoritesSoon(){
+  if(!SB_ON || !myUid || !FAV_SYNCED) return;
+  clearTimeout(favPushT);
+  favPushT = setTimeout(()=>{ sb.from('user_favorites').upsert({ user_id: myUid, items: [...favorites].slice(0, 300), updated_at: new Date().toISOString() }).then(()=>{}, ()=>{}); }, 600);
+}
+async function syncFavoritesWithAccount(){
+  if(!SB_ON || !myUid) return;
+  try{
+    const { data, error } = await sb.from('user_favorites').select('items').eq('user_id', myUid).maybeSingle();
+    if(error) return;
+    const flag = 'vs_fav_synced_' + myUid; let first = true;
+    try{ first = !localStorage.getItem(flag); }catch(e){}
+    const remote = Array.isArray(data && data.items) ? data.items : [];
+    const merged = first ? [...new Set([...remote, ...favorites])] : (data ? remote : [...favorites]);
+    favorites = new Set(merged); FAV_SYNCED = true;
+    try{ localStorage.setItem(flag, '1'); }catch(e){}
+    try{ await window.storage.set(FAVORITES_KEY, JSON.stringify(merged), false); }catch(e){}
+    if(first || !data) pushFavoritesSoon();
+    if(typeof renderHome === 'function') try{ renderHome(); }catch(e){}
+    if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
+  }catch(e){}
+}
+function favSyncBannerHTML(){
+  if(SB_ON && myUid && FAV_SYNCED) return `<div class="fav-sync on"><i data-lucide="cloud-check" width="20" height="20"></i><div><b>Favoris sauvegardés sur ton compte</b><span>Tu les retrouves sur tous tes appareils.</span></div></div>`;
+  if(!SB_ON) return '';
+  return `<div class="fav-sync"><i data-lucide="cloud-off" width="20" height="20"></i><div><b>Favoris enregistrés sur ce téléphone</b><span>Connecte-toi pour ne pas les perdre.</span></div><button type="button" id="fav-login">Se connecter</button></div>`;
 }
 
 async function loadUserSpots(){
@@ -4956,6 +5026,7 @@ async function loadMyClaims(){
     const { data: adm } = await sb.rpc('is_admin'); IS_ADMIN = !!adm;
     if(IS_ADMIN) refreshEsSnapshot(false);
     loadSpotPhotos();
+    syncFavoritesWithAccount();
   }catch(e){}
 }
 /* Logo envoyé par le club : il remplace celui de l'annuaire. */
@@ -6346,6 +6417,178 @@ function openYouth(keep){
 }
 function closeYouth(){ document.getElementById('youth-backdrop').classList.remove('show'); }
 document.getElementById('youth-close').addEventListener('click', closeYouth);
+/* ===================== RECRUTEMENT =====================
+   Petites annonces (table annonces) : « Clubs qui cherchent » (un club cherche un·e joueur·se) et
+   « Joueurs qui cherchent » (une personne cherche une équipe). Publication par un compte connecté,
+   validation admin, 3 annonces actives au plus, expiration au bout de 30 jours. Les réponses
+   (annonce_replies) ne sont visibles que de l'auteur de l'annonce : son adresse n'est jamais affichée.
+   Troisième onglet : les clubs qui ont coché « On recrute » sur leur fiche. */
+const RC_NIVEAUX = ['Loisir','Départemental','Régional','Pré-national','National','Élite / Pro','Tous niveaux'];
+const RC_GENRE = { M:'Masculin', F:'Féminin', X:'Mixte' };
+let RC = { tab:'club', dep:'', g:'', list:[], mine:[], replies:{} };
+function rcAgo(iso){ const d = Math.floor((Date.now() - new Date(iso)) / 86400e3); return d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : 'il y a ' + d + ' j'; }
+function rcLeft(iso){ const d = Math.ceil((new Date(iso) - Date.now()) / 86400e3); return d <= 1 ? 'Expire demain' : 'Expire dans ' + d + ' j'; }
+async function loadAnnonces(){
+  if(!SB_ON) return;
+  const { data } = await sb.from('annonces').select('*').order('created_at', { ascending:false }).limit(400);
+  const all = data || [];
+  RC.list = all.filter(a=> a.status === 'approved' && new Date(a.expires_at) > Date.now());
+  RC.mine = myUid ? all.filter(a=> a.user_id === myUid) : [];
+  RC.pending = IS_ADMIN ? all.filter(a=> a.status === 'pending') : [];
+  RC.replies = {};
+  if(RC.mine.length){
+    const { data: rep } = await sb.from('annonce_replies').select('*').in('annonce_id', RC.mine.map(a=> a.id)).order('created_at');
+    (rep || []).forEach(r=> (RC.replies[r.annonce_id] = RC.replies[r.annonce_id] || []).push(r));
+  }
+}
+async function openRecru(tab){
+  hideHome(); hideLandingScreen();
+  if(tab) RC.tab = tab;
+  document.getElementById('recru-title').textContent = 'Recrutement';
+  document.getElementById('recru-body').innerHTML = '<div class="cs-empty">Chargement…</div>';
+  document.getElementById('recru-backdrop').classList.add('show');
+  try{ await loadAnnonces(); }catch(e){}
+  renderRecru();
+}
+function closeRecru(){ document.getElementById('recru-backdrop').classList.remove('show'); }
+function annonceCardHTML(a, own){
+  const where = [a.club_name, a.city, a.dep ? 'Dép. ' + a.dep : ''].filter(Boolean).join(' · ');
+  const reps = RC.replies[a.id] || [];
+  return `<div class="rc-card"><h4><span>${esc(a.title)}</span><small>${rcAgo(a.created_at)}</small></h4>
+    ${where ? `<div class="rc-sub">${esc(where)}</div>` : ''}
+    <div class="rc-body">${esc(a.body)}</div>
+    <div class="rc-tags">${a.niveau ? `<span class="rc-tag">${esc(a.niveau)}</span>` : ''}${a.genre ? `<span class="rc-tag">${RC_GENRE[a.genre] || ''}</span>` : ''}
+      ${own ? `<span class="rc-tag${a.status !== 'approved' ? ' pend' : ''}">${a.status === 'pending' ? 'En attente de validation' : a.status === 'rejected' ? 'Refusée' : rcLeft(a.expires_at)}</span>` : `<span class="rc-tag">${rcLeft(a.expires_at)}</span>`}</div>
+    ${own ? (reps.length ? reps.map(r=>`<div class="rc-reply"><b>${esc(new Date(r.created_at).toLocaleDateString('fr-FR'))} · contact : ${esc(r.contact)}</b>${esc(r.message)}</div>`).join('') : `<div class="rc-sub" style="margin-top:6px;">Pas encore de réponse.</div>`) : ''}
+    <div class="rc-acts">${own ? `<button data-rc-del="${a.id}" style="color:var(--danger)">Supprimer</button>`
+      : `${a.club_id && clubs.some(c=> c.id === a.club_id) ? `<button data-rc-club="${esc(a.club_id)}">Voir le club</button>` : ''}<button class="pri" data-rc-reply="${a.id}">Répondre</button>`}
+      ${IS_ADMIN && !own ? `<button data-rc-del="${a.id}" style="color:var(--danger)">Supprimer (admin)</button>` : ''}</div></div>`;
+}
+function recruitingClubs(){
+  return clubs.filter(c=> CLUB_DETAILS[c.id] && CLUB_DETAILS[c.id].recruiting);
+}
+function renderRecru(){
+  const body = document.getElementById('recru-body');
+  const deps = [...new Set(clubs.map(c=> c.dep).filter(Boolean))].sort((a,b)=> a.localeCompare(b, 'fr', { numeric:true }));
+  const okF = a=> (!RC.dep || a.dep === RC.dep) && (!RC.g || a.genre === RC.g || a.genre === 'X' || !a.genre);
+  let listHTML = '';
+  if(RC.tab === 'recrute'){
+    const l = recruitingClubs().filter(c=> (!RC.dep || c.dep === RC.dep) && (!RC.g || clubMatchesGenderFilter(c, RC.g === 'M' ? 'Masculin' : RC.g === 'F' ? 'Féminin' : 'Mixte')));
+    listHTML = l.length ? l.map(c=>{ const d = CLUB_DETAILS[c.id] || {};
+      return `<div class="rc-card"><h4><span>${esc(c.name)}</span></h4><div class="rc-sub">${esc([c.city, c.dep ? 'Dép. ' + c.dep : ''].filter(Boolean).join(' · '))}</div>
+        ${d.recruiting_note ? `<div class="rc-body">${esc(d.recruiting_note)}</div>` : ''}
+        <div class="rc-tags"><span class="rc-tag">Recrute</span>${d.trial ? '<span class="rc-tag">Essai gratuit</span>' : ''}</div>
+        <div class="rc-acts"><button class="pri" data-rc-club="${esc(c.id)}">Voir la fiche</button></div></div>`; }).join('')
+      : `<div class="rc-card" style="text-align:center"><b>Aucun club n'a encore indiqué qu'il recrute${RC.dep ? ' ici' : ''}.</b><div class="rc-sub">Tu gères un club ? Revendique sa fiche et coche « On recrute ».</div>
+        <div class="rc-acts" style="justify-content:center"><a href="espace-clubs.html">Espace clubs</a></div></div>`;
+  }else{
+    const l = RC.list.filter(a=> a.kind === RC.tab && okF(a));
+    listHTML = l.length ? l.map(a=> annonceCardHTML(a, false)).join('')
+      : `<div class="rc-card" style="text-align:center"><b>${RC.tab === 'club' ? 'Aucun club ne cherche de joueur' : 'Personne ne cherche d\'équipe'}${RC.dep || RC.g ? ' avec ces filtres' : ' pour le moment'}.</b><div class="rc-sub">Publie la première annonce !</div></div>`;
+  }
+  body.innerHTML = `
+    <div class="rc-tabs">${[['club','Clubs qui cherchent'],['joueur','Joueurs qui cherchent'],['recrute','Clubs qui recrutent']].map(([k,l])=>`<button class="${RC.tab===k?'on':''}" data-rc-tab="${k}">${l}</button>`).join('')}</div>
+    <div class="rc-filters"><select class="form-select" id="rc-dep" aria-label="Département"><option value="">Toute la France</option>${deps.map(d=>`<option value="${esc(d)}"${d===RC.dep?' selected':''}>${esc(depLabel(d))}</option>`).join('')}</select>
+      ${[['','Tous'],['M','Masculin'],['F','Féminin']].map(([k,l])=>`<button class="chip${RC.g===k?' active':''}" data-rc-g="${k}">${l}</button>`).join('')}</div>
+    ${RC.tab !== 'recrute' ? `<button class="submit-btn" id="rc-new" style="margin:10px 0 2px;"><i data-lucide="plus" width="16" height="16"></i> Publier une annonce</button>` : ''}
+    ${listHTML}
+    ${RC.mine.length ? `<div class="filter-section-label" style="padding:18px 0 2px;">Mes annonces</div>${RC.mine.map(a=> annonceCardHTML(a, true)).join('')}` : ''}
+    ${IS_ADMIN && (RC.pending || []).length ? `<div class="filter-section-label" style="padding:18px 0 2px;">À valider (admin)</div>${RC.pending.map(a=> annonceCardHTML(a, false).replace('<div class="rc-acts">', `<div class="rc-acts"><button class="pri" data-rc-ok="${a.id}">Valider</button>`)).join('')}` : ''}
+    <div class="yc-note" style="margin-top:14px;">Les annonces sont relues avant publication et disparaissent au bout de 30 jours. Ton adresse n'est jamais affichée : les réponses arrivent ici, dans « Mes annonces ».</div>`;
+  refreshIcons();
+  body.querySelectorAll('[data-rc-tab]').forEach(b=> b.addEventListener('click', ()=>{ RC.tab = b.dataset.rcTab; renderRecru(); }));
+  body.querySelectorAll('[data-rc-g]').forEach(b=> b.addEventListener('click', ()=>{ RC.g = b.dataset.rcG; renderRecru(); }));
+  document.getElementById('rc-dep').addEventListener('change', e=>{ RC.dep = e.target.value; renderRecru(); });
+  const nb = document.getElementById('rc-new');
+  if(nb) nb.addEventListener('click', ()=>{ if(SB_ON && myProfile && myUid) openAnnonceForm(); else { closeRecru(); requireProfile(()=> openRecru()); } });
+  body.querySelectorAll('[data-rc-club]').forEach(b=> b.addEventListener('click', ()=>{ const c = clubs.find(x=> x.id === b.dataset.rcClub); if(!c) return; closeRecru(); switchView('map'); openClubFromMap(c); }));
+  body.querySelectorAll('[data-rc-reply]').forEach(b=> b.addEventListener('click', ()=>{ if(SB_ON && myProfile && myUid) openReplyForm(RC.list.find(a=> a.id === b.dataset.rcReply)); else { closeRecru(); requireProfile(()=> openRecru()); } }));
+  body.querySelectorAll('[data-rc-del]').forEach(b=> b.addEventListener('click', async ()=>{
+    if(!confirm('Supprimer cette annonce ?')) return;
+    const { error } = await sb.from('annonces').delete().eq('id', b.dataset.rcDel);
+    showToast(error ? 'Suppression impossible' : 'Annonce supprimée', error ? 'alert-circle' : 'trash-2'); openRecru();
+  }));
+  body.querySelectorAll('[data-rc-ok]').forEach(b=> b.addEventListener('click', async ()=>{
+    const { error } = await sb.from('annonces').update({ status:'approved', expires_at: new Date(Date.now() + 30 * 86400e3).toISOString() }).eq('id', b.dataset.rcOk);
+    showToast(error ? 'Validation impossible' : 'Annonce publiée', error ? 'alert-circle' : 'check-circle'); openRecru();
+  }));
+}
+function openAnnonceForm(){
+  const deps = [...new Set(clubs.map(c=> c.dep).filter(Boolean))].sort((a,b)=> a.localeCompare(b, 'fr', { numeric:true }));
+  const myClub = clubs.find(c=> MY_CLAIMS && MY_CLAIMS[rawClubId(c)] === 'approved');
+  const kind0 = RC.tab === 'joueur' ? 'joueur' : 'club';
+  document.getElementById('recru-title').textContent = 'Publier une annonce';
+  const body = document.getElementById('recru-body');
+  body.innerHTML = `
+    <div class="rc-tabs"><button class="${kind0==='club'?'on':''}" data-k="club">Mon club cherche</button><button class="${kind0==='joueur'?'on':''}" data-k="joueur">Je cherche une équipe</button></div>
+    <label id="af-t-l">Poste ou profil recherché</label><input class="form-input" id="af-title" maxlength="80" placeholder="">
+    <div id="af-club-w"><label>Club</label><input class="form-input" id="af-club" list="af-clubs" maxlength="120" value="${esc(myClub ? myClub.name : '')}" placeholder="Nom du club"><datalist id="af-clubs"></datalist></div>
+    <div style="display:flex;gap:8px;"><div style="flex:1"><label>Niveau</label><select class="form-select" id="af-niv"><option value="">—</option>${RC_NIVEAUX.map(n=>`<option>${n}</option>`).join('')}</select></div>
+      <div style="flex:1"><label>Genre</label><select class="form-select" id="af-g"><option value="">—</option><option value="M">Masculin</option><option value="F">Féminin</option><option value="X">Mixte</option></select></div></div>
+    <div style="display:flex;gap:8px;"><div style="flex:1"><label>Département</label><select class="form-select" id="af-dep"><option value="">—</option>${deps.map(d=>`<option value="${esc(d)}"${myClub && myClub.dep===d?' selected':''}>${esc(depLabel(d))}</option>`).join('')}</select></div>
+      <div style="flex:1"><label>Ville</label><input class="form-input" id="af-city" maxlength="60" value="${esc(myClub ? myClub.city || '' : '')}"></div></div>
+    <label>Ton annonce</label><textarea class="form-input" id="af-body" maxlength="600" rows="5" placeholder=""></textarea>
+    <div id="af-err" style="color:var(--danger);font-size:12px;min-height:14px;margin-top:6px;"></div>
+    <button class="submit-btn" id="af-send">Envoyer pour validation</button>
+    <button class="btn-ghost" id="af-back" style="width:100%;justify-content:center;margin-top:8px;">Retour</button>`;
+  let kind = kind0;
+  const paint = ()=>{
+    body.querySelectorAll('[data-k]').forEach(b=> b.classList.toggle('on', b.dataset.k === kind));
+    document.getElementById('af-club-w').style.display = kind === 'club' ? '' : 'none';
+    document.getElementById('af-t-l').textContent = kind === 'club' ? 'Poste ou profil recherché' : 'Ton poste et ton niveau';
+    document.getElementById('af-title').placeholder = kind === 'club' ? 'Passeuse N3, central…' : 'Pointu, 8 ans de N3…';
+    document.getElementById('af-body').placeholder = kind === 'club' ? 'Jours d\'entraînement, ambiance, ce que vous attendez…' : 'Ton expérience, tes disponibilités, le secteur où tu peux jouer…';
+  };
+  paint();
+  body.querySelectorAll('[data-k]').forEach(b=> b.addEventListener('click', ()=>{ kind = b.dataset.k; paint(); }));
+  const fillClubs = ()=>{ const d = document.getElementById('af-dep').value;
+    document.getElementById('af-clubs').innerHTML = clubs.filter(c=> !d || c.dep === d).slice(0, 400).map(c=>`<option value="${esc(c.name)}">`).join(''); };
+  fillClubs(); document.getElementById('af-dep').addEventListener('change', fillClubs);
+  document.getElementById('af-back').addEventListener('click', ()=>{ document.getElementById('recru-title').textContent = 'Recrutement'; renderRecru(); });
+  document.getElementById('af-send').addEventListener('click', async ()=>{
+    const v = id=> document.getElementById(id).value.trim(), err = document.getElementById('af-err');
+    const title = v('af-title'), txt = v('af-body');
+    if(title.length < 3){ err.textContent = 'Indique le poste ou le profil.'; return; }
+    if(txt.length < 10){ err.textContent = 'Ton annonce est trop courte.'; return; }
+    const cname = kind === 'club' ? v('af-club') : '';
+    const club = cname ? clubs.find(c=> c.name.toLowerCase() === cname.toLowerCase()) : null;
+    const row = { kind, title, body: txt, niveau: v('af-niv') || null, genre: v('af-g') || null, dep: v('af-dep') || (club ? club.dep : null),
+      city: v('af-city') || (club ? club.city : null), club_name: cname || null, club_id: club ? club.id : null };
+    const b = document.getElementById('af-send'); b.disabled = true;
+    const { error } = await sb.from('annonces').insert(row);
+    b.disabled = false;
+    if(error){ err.textContent = /row-level|policy/i.test(error.message) ? 'Tu as déjà 3 annonces en cours. Supprime-en une pour en publier une autre.' : 'Envoi impossible : ' + error.message; return; }
+    showToast('Annonce envoyée : elle sera publiée après validation', 'check-circle');
+    if(typeof trackEvent === 'function') trackEvent('annonce_new');
+    openRecru();
+  });
+}
+function openReplyForm(a){
+  if(!a) return;
+  if(a.user_id === myUid){ showToast("C'est ton annonce", 'info'); return; }
+  document.getElementById('recru-title').textContent = 'Répondre';
+  const body = document.getElementById('recru-body');
+  body.innerHTML = `${annonceCardHTML(a, false).replace(/<div class="rc-acts">[\s\S]*<\/div><\/div>$/, '</div>')}
+    <label>Ton message</label><textarea class="form-input" id="ar-msg" maxlength="800" rows="5" placeholder="Présente-toi en quelques lignes…"></textarea>
+    <label>Comment te recontacter</label><input class="form-input" id="ar-contact" maxlength="120" value="${esc(myProfile && myProfile.email ? myProfile.email : '')}" placeholder="Email ou téléphone">
+    <div class="rc-sub" style="margin-top:6px;">Seul l'auteur de l'annonce verra ton message et ce contact.</div>
+    <div id="ar-err" style="color:var(--danger);font-size:12px;min-height:14px;margin-top:6px;"></div>
+    <button class="submit-btn" id="ar-send">Envoyer</button>
+    <button class="btn-ghost" id="ar-back" style="width:100%;justify-content:center;margin-top:8px;">Retour</button>`;
+  document.getElementById('ar-back').addEventListener('click', ()=>{ document.getElementById('recru-title').textContent = 'Recrutement'; renderRecru(); });
+  document.getElementById('ar-send').addEventListener('click', async ()=>{
+    const msg = document.getElementById('ar-msg').value.trim(), contact = document.getElementById('ar-contact').value.trim(), err = document.getElementById('ar-err');
+    if(msg.length < 5){ err.textContent = 'Écris un message.'; return; }
+    if(contact.length < 3){ err.textContent = 'Indique un email ou un téléphone.'; return; }
+    const { error } = await sb.from('annonce_replies').insert({ annonce_id: a.id, message: msg, contact });
+    if(error){ err.textContent = /row-level|policy/i.test(error.message) ? 'Envoi impossible (trop de réponses aujourd\'hui ?)' : 'Envoi impossible : ' + error.message; return; }
+    showToast('Réponse envoyée', 'send');
+    document.getElementById('recru-title').textContent = 'Recrutement'; renderRecru();
+  });
+}
+document.getElementById('recru-close').addEventListener('click', closeRecru);
+document.getElementById('recru-backdrop').addEventListener('click', e=>{ if(e.target.id === 'recru-backdrop') closeRecru(); });
+
 document.getElementById('youth-backdrop').addEventListener('click', e=>{ if(e.target.id === 'youth-backdrop') closeYouth(); });
 (function openYouthFromUrl(){
   let q = null; try{ q = new URLSearchParams(location.search); }catch(e){}
@@ -6463,6 +6706,8 @@ document.getElementById('btn-submit-spot').addEventListener('click', async ()=>{
 /* ===================== FAVORITES VIEW ===================== */
 function renderFavorites(){
   const list = document.getElementById('favorites-list');
+  { const fs = document.getElementById('fav-sync'); if(fs){ fs.innerHTML = favSyncBannerHTML(); const fl = document.getElementById('fav-login');
+      if(fl) fl.addEventListener('click', ()=>{ if(typeof requireProfile === 'function') requireProfile(()=> renderFavorites()); }); } }
   /* Un seul classement, dans l'ordre choisi par l'utilisateur (ordre du Set des favoris). */
   const items = [...favorites].map(id=>{
     const c = clubs.find(x=> x.id === id); if(c) return { kind:'club', id, o:c };
@@ -7081,6 +7326,7 @@ function homeGo(choice){
   hideHome(); hideLandingScreen();
   if(choice === 'tournois'){ openTournaments(); return; }
   if(choice === 'jeunes'){ openYouth(); return; }
+  if(choice === 'recru'){ openRecru(); return; }
   if(choice === 'club'){ switchView('clubs'); sortClubsNear(true); }
   else { applyCategoryFilter(choice === 'gymnase' ? 'tous' : choice); setTimeout(locateOnMapOpen, 200); }
 }
