@@ -48,7 +48,7 @@
 (function(){ try{
   var q = new URLSearchParams(location.search), d = document.documentElement;
   if(q.get('accueil') === '1' || (localStorage.getItem('vs_home_v1') === '1' && q.get('accueil') !== '2')) return;
-  if(q.has('club') || q.has('tournoi') || q.has('tournois') || q.has('jeunes')) d.classList.add('vs-boot-direct');
+  if(q.has('club') || q.has('tournoi') || q.has('tournois') || q.has('jeunes') || q.has('recrutement') || q.has('admin')) d.classList.add('vs-boot-direct');
   else d.classList.add('vs-boot-home');
 }catch(e){} })();
 </script>
@@ -5408,7 +5408,7 @@ async function syncPush(ask){
   try{
     const sub = await pushSubscription(ask);
     if(!sub) return false;
-    if(!PUSH.follows.length){ await sb.rpc('push_delete', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); return true; }
+    if(!PUSH.follows.length){ await sb.rpc('push_delete', { p_endpoint: sub.endpoint }); if(!PUSH.admin) await sub.unsubscribe(); return sub; }
     const j = sub.toJSON();
     const { error } = await sb.rpc('push_save', { p_endpoint: sub.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
       p_follows: PUSH.follows.map(f=> ({ club: f.club, codent: f.codent, poule: f.poule, teams: f.teams, lab: f.lab })), p_prefs: PUSH.prefs });
@@ -5470,6 +5470,7 @@ function openPushSettings(){
     ${msg ? `<div class="profile-note">${esc(msg)}</div>` : ''}
     <label class="pu-sw"><span>Rappel la veille (18h)</span><input type="checkbox" id="pu-veille" ${PUSH.prefs.veille ? 'checked' : ''}></label>
     <label class="pu-sw"><span>Score final</span><input type="checkbox" id="pu-score" ${PUSH.prefs.score ? 'checked' : ''}></label>
+    ${IS_ADMIN ? `<label class="pu-sw"><span>Alertes de modération<br><span style="color:var(--text-mid);font-size:12.5px;font-weight:500;">Terrains, photos, annonces, demandes de club</span></span><input type="checkbox" id="pu-admin" ${PUSH.admin ? 'checked' : ''}></label>` : ''}
     <div class="filter-section-label" style="padding:14px 0 6px;">Équipes suivies</div>
     ${ids.length ? ids.map(id=>{ const l = byClub[id];
       return `<div class="pu-sw"><span><b>${esc(l[0].name)}</b><br><span style="color:var(--text-mid);font-size:12.5px;">${l[0].whole ? 'Toutes les équipes' : esc(l.map(f=> f.lab).join(', '))}</span></span>
@@ -5477,6 +5478,20 @@ function openPushSettings(){
       : `<div class="profile-note">Aucune équipe suivie. Ouvre la fiche d'un club, onglet Matchs, puis « Me prévenir des matchs ».</div>`}`);
   const upd = async ()=>{ savePushLocal(); if(PUSH.follows.length || ids.length) await syncPush(false); };
   ['veille','score'].forEach(k=> document.getElementById('pu-' + k).addEventListener('change', e=>{ PUSH.prefs[k] = e.target.checked; upd(); }));
+  const pa = document.getElementById('pu-admin');
+  if(pa) pa.addEventListener('change', async ()=>{
+    const on = pa.checked;
+    try{
+      const sub = await pushSubscription(on);
+      if(!sub){ pa.checked = false; showToast(pushBlockedMsg() || 'Notifications refusées par le navigateur', 'bell-off'); return; }
+      const j = sub.toJSON();
+      const { error } = await sb.rpc('push_admin', { p_endpoint: sub.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_on: on });
+      if(error) throw error;
+      PUSH.admin = on; savePushLocal();
+      if(!on && !PUSH.follows.length){ await sb.rpc('push_delete', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); }
+      showToast(on ? 'Alertes de modération activées sur cet appareil' : 'Alertes de modération coupées', on ? 'bell' : 'bell-off');
+    }catch(e){ pa.checked = !on; showToast('Impossible : ' + (e.message || e), 'alert-circle'); }
+  });
   document.querySelectorAll('[data-pu-rm]').forEach(b=> b.addEventListener('click', async ()=>{
     PUSH.follows = PUSH.follows.filter(f=> f.cid !== b.dataset.puRm); await syncPush(false); savePushLocal(); openPushSettings();
   }));
@@ -6595,6 +6610,13 @@ document.getElementById('youth-backdrop').addEventListener('click', e=>{ if(e.ta
   if(!q || !q.has('jeunes')) return;
   const d = q.get('dep'); if(d) youthDep = d;
   hideLandingScreen(); setTimeout(()=>{ hideHome(); openYouth(); }, 300);
+})();
+/* Liens des alertes admin : ?recrutement=1 ouvre la page Recrutement, ?admin=1 le Profil (modération). */
+(function openFromAlertUrl(){
+  let q = null; try{ q = new URLSearchParams(location.search); }catch(e){}
+  if(!q || !(q.has('recrutement') || q.has('admin'))) return;
+  hideLandingScreen();
+  setTimeout(()=>{ hideHome(); if(q.has('recrutement')) openRecru(); else switchView('profile'); }, 400);
 })();
 (function openTournFromUrl(){
   let id = null, list = false; try{ const q = new URLSearchParams(location.search); id = q.get('tournoi'); list = q.has('tournois'); }catch(e){}
