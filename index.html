@@ -589,6 +589,14 @@
     border:3px solid rgba(255,255,255,0.95);box-shadow:0 4px 10px rgba(0,0,0,0.18);
   }
   .vs-cluster.club{background:#38BDF8;}
+  /* Épingle de club (goutte) : la pointe est en bas au centre de .cpin-box (44×52). */
+  .cpin-box{ width:44px; height:52px; position:relative; flex:none; }
+  .cpin{ position:absolute; left:4px; top:7px; width:36px; height:36px; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
+    background:#fff; box-shadow:0 3px 7px rgba(0,0,0,.32); display:flex; align-items:center; justify-content:center; }
+  .cpin-in{ width:31px; height:31px; border-radius:50%; overflow:hidden; transform:rotate(45deg); display:flex; align-items:center; justify-content:center; }
+  .cpin-in img{ width:100%; height:100%; object-fit:contain; display:block; }
+  .cpin-in b{ font-family:'Archivo',sans-serif; font-weight:700; font-size:11.5px; }
+  .club-marker-wrap .club-marker-label{ margin-top:1px; }
   .club-marker-wrap{
     display:flex;flex-direction:column;align-items:center;width:130px;pointer-events:auto;
   }
@@ -1809,6 +1817,50 @@ function clubBadgeTextColor(colors){
   const luminance = (0.299*r + 0.587*g + 0.114*b) / 255;
   return luminance > 0.65 ? '#0F172A' : '#F8FAFC';
 }
+/* Épingle de club sur la carte : goutte blanche, logo en plein dans la tête.
+   Le fond prend la couleur du bord du logo (logos larges : pas de blanc autour) ; si le bord du logo
+   est transparent, fond blanc. Couleur calculée une fois par logo, gardée dans vs_logo_bg. */
+let LOGO_BG = {}; try{ LOGO_BG = JSON.parse(localStorage.getItem('vs_logo_bg') || '{}') || {}; }catch(e){}
+const LOGO_BG_PENDING = new Set(); let logoBgT = null;
+function logoBgKey(u){ return u.length > 200 ? 'd:' + u.length + ':' + u.slice(-80) : u; }
+function logoBg(url){
+  const k = logoBgKey(url);
+  if(LOGO_BG[k]) return LOGO_BG[k];
+  if(!LOGO_BG_PENDING.has(k)){
+    LOGO_BG_PENDING.add(k);
+    const img = new Image(); if(!/^data:/.test(url)) img.crossOrigin = 'anonymous';
+    img.onload = ()=>{
+      let col = '#fff';
+      try{
+        const N = 24, c = document.createElement('canvas'); c.width = c.height = N;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0, N, N);
+        const d = g.getImageData(0, 0, N, N).data; let r = 0, gg = 0, b = 0, n = 0, tr = 0, tot = 0;
+        for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
+          if(x > 1 && x < N - 2 && y > 1 && y < N - 2) continue;
+          const i = (y * N + x) * 4; tot++;
+          if(d[i + 3] < 140){ tr++; continue; }
+          r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++;
+        }
+        if(n && tr / tot < .5) col = `rgb(${Math.round(r / n)},${Math.round(gg / n)},${Math.round(b / n)})`;
+      }catch(e){}
+      LOGO_BG[k] = col;
+      try{ localStorage.setItem('vs_logo_bg', JSON.stringify(LOGO_BG)); }catch(e){}
+      clearTimeout(logoBgT); logoBgT = setTimeout(()=>{ if(col !== '#fff' && typeof renderMarkers === 'function') renderMarkers(); }, 500);
+    };
+    img.onerror = ()=>{ LOGO_BG[k] = '#fff'; };
+    img.src = url;
+  }
+  return '#fff';
+}
+function clubPinHTML(club){
+  let inner;
+  if(club.logo) inner = `<div class="cpin-in" style="background:${logoBg(club.logo)}"><img src="${esc(club.logo)}" alt="" loading="lazy"></div>`;
+  else{
+    const colors = parseClubColors(club.couleurs);
+    inner = `<div class="cpin-in" style="${clubBadgeStyle(colors)}color:${clubBadgeTextColor(colors)}"><b>${esc(clubInitials(club.name))}</b></div>`;
+  }
+  return `<div class="cpin-box"><div class="cpin">${inner}</div></div>`;
+}
 function clubBadgeHTML(club, size){
   size = size || 34;
   if(club.logo){
@@ -2526,8 +2578,8 @@ function makeSpotIcon(s){
 function makeClubIcon(club){
   return L.divIcon({
     className:'',
-    html:`<div class="club-marker-wrap">${clubBadgeHTML(club, 34)}<div class="club-marker-label">${club.name}</div></div>`,
-    iconSize:[130, 68], iconAnchor:[65, 17], popupAnchor:[0,-17]
+    html:`<div class="club-marker-wrap">${clubPinHTML(club)}<div class="club-marker-label">${club.name}</div></div>`,
+    iconSize:[130, 92], iconAnchor:[65, 51], popupAnchor:[0,-46]
   });
 }
 
@@ -2537,8 +2589,8 @@ function makeClubIcon(club){
 function makeGymClubIcon(club){
   return L.divIcon({
     className:'',
-    html: clubBadgeHTML(club, 34),
-    iconSize:[34,34], iconAnchor:[17,17], popupAnchor:[0,-17]
+    html: clubPinHTML(club),
+    iconSize:[44,52], iconAnchor:[22,51], popupAnchor:[0,-46]
   });
 }
 
