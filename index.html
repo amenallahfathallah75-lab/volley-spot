@@ -876,6 +876,13 @@
   .push-offer .po-acts .po-never{ border:0; background:none; color:var(--text-low); font-weight:600; padding:9px 4px; margin-right:auto; }
   .push-offer .po-acts .po-yes{ background:var(--accent); border-color:var(--accent); color:#fff; }
   @media (prefers-reduced-motion: reduce){ .push-offer{ transition:none; } }
+  .nx-cal{ display:flex; align-items:center; justify-content:center; gap:7px; width:calc(100% - 24px); margin:2px 12px 12px; border:0; border-radius:12px; padding:10px; background:rgba(255,255,255,.16); color:#fff; font:inherit; font-weight:700; font-size:13px; cursor:pointer; }
+  .mc-cal{ display:inline-flex; align-items:center; gap:5px; margin-top:6px; border:1px solid var(--line); background:var(--bg-card-hi); color:var(--text-hi); border-radius:99px; padding:5px 10px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+  .cs-team-w{ display:flex; gap:8px; align-items:stretch; }
+  .cs-team-w .cs-team{ flex:1; min-width:0; }
+  .cs-cal{ flex:none; width:50px; border:1px solid var(--line); background:var(--bg-card); color:var(--text-hi); border-radius:14px; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:8px; }
+  .cal-opt{ display:flex !important; align-items:center; justify-content:center; gap:8px; text-decoration:none; margin-top:8px; }
+  .cal-opt.cal-alt{ background:var(--bg-card-hi); color:var(--text-hi); border:1px solid var(--line); }
   .adm-gym{ border:1px solid var(--line); border-radius:12px; padding:9px; margin-top:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-card-hi); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
@@ -5008,9 +5015,10 @@ async function fillClubTeams(club){
   const ents = orderedEntries(club); if(!ents.length) return;
   box.innerHTML = `<div class="cs-h">${ents.length} équipe${ents.length>1?'s':''} · classement actuel</div>` + ents.map((e, i)=>{
     const r = (e.rows || []).find(x=> x[6]), nat = e.lv === 'NAT';
-    return `<button class="cs-row cs-team" data-i="${i}">${catPillHTML(entryShort(e), 'span')}<div class="cs-txt"><b>${esc(entryTitle(e))}</b><span>${r ? (r[0] === 1 ? '1er' : r[0] + 'e') + ' · ' + r[2] + ' pts' : 'Classement à venir'}</span></div><span class="cs-go"><i data-lucide="list-ordered" width="14" height="14"></i>Classement</span></button>`;
+    return `<div class="cs-team-w"><button class="cs-row cs-team" data-i="${i}">${catPillHTML(entryShort(e), 'span')}<div class="cs-txt"><b>${esc(entryTitle(e))}</b><span>${r ? (r[0] === 1 ? '1er' : r[0] + 'e') + ' · ' + r[2] + ' pts' : 'Classement à venir'}</span></div><span class="cs-go"><i data-lucide="list-ordered" width="14" height="14"></i>Classement</span></button>${e.codent || nat ? `<button class="cs-cal" data-i="${i}" aria-label="Tous les matchs de ${esc(entryShort(e))} dans mon agenda" title="Tous les matchs dans mon agenda"><i data-lucide="calendar-plus" width="18" height="18"></i></button>` : ''}</div>`;
   }).join('');
   box.querySelectorAll('.cs-team').forEach(b=> b.addEventListener('click', ()=>{ const e = ents[+b.dataset.i]; openStanding(club, [e], entryTitle(e)); }));
+  box.querySelectorAll('.cs-cal').forEach(b=> b.addEventListener('click', ()=> openCalSubscribe(club, ents[+b.dataset.i])));
   refreshIcons();
 }
 
@@ -5272,7 +5280,7 @@ function openEditForm(club){
 }
 /* Ce que font les visiteurs (30 derniers jours), à partir des compteurs anonymes. */
 const EV_LABELS = [['club_open','Fiches club ouvertes'],['spot_open','Fiches terrain ouvertes'],['search','Recherches'],['near_me','« Près de moi »'],
-  ['directions','Itinéraires'],['contact','Clics contact (email, tél.)'],['results','Clics résultats et classements'],['fav_add','Favoris ajoutés'],['push_offer','Propositions de notifications'],['push_on','Notifications activées depuis un favori'],
+  ['directions','Itinéraires'],['contact','Clics contact (email, tél.)'],['results','Clics résultats et classements'],['fav_add','Favoris ajoutés'],['cal_add','Matchs ajoutés à un agenda'],['cal_sub','Abonnements calendrier'],['push_offer','Propositions de notifications'],['push_on','Notifications activées depuis un favori'],
   ['share','Partages'],['transport','Affichage des transports'],['login','Connexions'],['claim','Demandes de gestion de club'],['club_edit','Fiches club modifiées'],
   ['checkin','Check-ins'],['session_create','Sessions créées'],['session_join','Inscriptions à une session'],['spot_add','Terrains proposés'],['install','Installations de l’appli'],['tourn_list','Ouvertures de « Tournois »'],['tourn_open','Tournois consultés'],['tourn_link','Clics vers le site d’un tournoi'],['tourn_add','Tournois publiés'],['youth_open','Ouvertures de « Jeunes »'],['youth_search','Recherches jeunes (âge)']];
 function usageStatsHTML(views, weekAgo){
@@ -6113,7 +6121,9 @@ async function fillNextMatch(box, club, e){
       </div>
       <div class="nx-vs">${teamHTML(nm, m[3])}<div class="nx-x${played ? ' nx-sc' : ''}">${score}</div>${teamHTML(nm, m[4])}</div>
       ${pl ? `<a class="nx-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>${esc(pl.label)}</a>` : ''}
+      ${!played ? `<button type="button" class="nx-cal"><i data-lucide="calendar-plus" width="15" height="15"></i>Ajouter à mon agenda</button>` : ''}
     </div>`;
+    const cb = box.querySelector('.nx-cal'); if(cb) cb.addEventListener('click', ev=>{ ev.stopPropagation(); addMatchToCalendar(e, m, pl ? pl.label : ''); });
     box.querySelectorAll('.nx-ar').forEach(b=> b.addEventListener('click', ev=>{ ev.stopPropagation(); const n = idx + +b.dataset.d; if(n >= 0 && n < tm.list.length){ idx = n; draw(); } }));
     const card = box.querySelector('.nx-card'); let x0 = null;
     card.addEventListener('touchstart', ev=>{ x0 = ev.touches[0].clientX; }, { passive:true });
@@ -6352,6 +6362,35 @@ async function openClubCats(club){
   document.querySelectorAll('#rank-body .cp-row').forEach(b=> b.addEventListener('click', ()=>{ const e = ents[+b.dataset.i]; openStanding(club, [e], entryTitle(e), ()=> openClubCats(club)); }));
 }
 /* Tous les matchs (joués et à venir) de l'équipe du club dans la poule, du plus ancien au plus récent. */
+/* Agenda : fichier .ics servi par la fonction next-match (format=ics).
+   Un match : bouton « Ajouter à mon agenda ». Une équipe : abonnement mis à jour par l'agenda lui-même. */
+function calUrl(e, opts){
+  if(!e.codent && e.lv === 'NAT') e.codent = 'ABCCS';
+  const own = [...new Set((e.rows || []).filter(r=> r[6]).map(r=> r[1]))];
+  const q = new URLSearchParams({ codent: e.codent || '', poule: e.poule || e.code || '', format: 'ics', lab: entryTitle(e) });
+  own.forEach(t=> q.append('team', t));
+  if(opts && opts.match) q.set('match', opts.match);
+  if(opts && opts.loc) q.set('loc', opts.loc);
+  return `${SUPABASE_URL}/functions/v1/next-match?` + q.toString();
+}
+function addMatchToCalendar(e, m, loc){
+  if(typeof trackEvent === 'function') trackEvent('cal_add');
+  window.open(calUrl(e, { match: m[0], loc: loc || '' }), '_blank');
+  showToast("Ouvre le fichier pour l'ajouter à ton agenda", 'calendar-plus');
+}
+function openCalSubscribe(club, e){
+  const https = calUrl(e), webcal = https.replace(/^https:/, 'webcal:');
+  openClubAdmin('Tous les matchs dans ton agenda', `
+    <div class="profile-note"><b>${esc(entryTitle(e))}</b> · ${esc(club.name)}<br>Tous les matchs de la saison s'ajoutent à ton agenda. Un match déplacé se met à jour tout seul (l'agenda vérifie toutes les quelques heures).</div>
+    <a class="submit-btn cal-opt" id="cal-ios" href="${esc(webcal)}"><i data-lucide="calendar-plus" width="16" height="16"></i> iPhone, iPad, Mac ou Outlook</a>
+    <a class="submit-btn cal-opt cal-alt" id="cal-google" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener"><i data-lucide="calendar" width="16" height="16"></i> Google Agenda (Android)</a>
+    <button type="button" class="btn-ghost" id="cal-copy" style="width:100%;justify-content:center;margin-top:8px;"><i data-lucide="copy" width="15" height="15"></i> Copier le lien du calendrier</button>
+    <div class="rc-sub" style="margin-top:10px;">Sur Android, Google Agenda ajoute le calendrier à ton compte : il apparaît sur le téléphone après une synchronisation.</div>`);
+  ['cal-ios','cal-google'].forEach(id=> document.getElementById(id).addEventListener('click', ()=>{ if(typeof trackEvent === 'function') trackEvent('cal_sub'); }));
+  document.getElementById('cal-copy').addEventListener('click', async ()=>{
+    try{ await navigator.clipboard.writeText(https); showToast('Lien copié', 'copy'); }catch(err){ prompt('Copie ce lien :', https); }
+  });
+}
 async function teamMatches(e){
   if(!e.codent && e.lv === 'NAT') e.codent = 'ABCCS';
   const own = new Set((e.rows || []).filter(r=> r[6]).map(r=> r[1]));
@@ -6378,7 +6417,8 @@ function matchCardBody(club, e, tm, idx){
     <div class="mc-when">${esc(matchDay(m))}${m[2] ? ' · ' + esc(matchHour(m)) : ''}</div>
     <div class="mc-teams">${clubBadgeHTML(club, 26)}${mid}${clubBadgeHTML(oc || { name:opp, couleurs:'' }, 26)}<span class="mc-opp">${esc(opp)}${rk ? ` · <b>${rk.split(' · ')[0]}</b>` : ''}</span></div>
     ${played && m[8] ? `<div class="mc-sets">${esc(m[8])}</div>` : ''}
-    ${pl ? `<a class="mc-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="13" height="13"></i>${esc(pl.label)}</a>` : ''}`;
+    ${pl ? `<a class="mc-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="13" height="13"></i>${esc(pl.label)}</a>` : ''}
+    ${!played ? `<button type="button" class="mc-cal" data-code="${esc(m[0])}" data-loc="${esc(pl ? pl.label : '')}"><i data-lucide="calendar-plus" width="13" height="13"></i>Ajouter à mon agenda</button>` : ''}`;
 }
 async function openClubMatches(club){
   showClubPanel(clubPanelHead(club, 'Matchs · ' + club.name, 'Chargement…'));
@@ -6393,6 +6433,8 @@ async function openClubMatches(club){
         <span class="mc-grip" aria-label="Déplacer"><i data-lucide="grip-vertical" width="18" height="18"></i></span></div>`; }).join('')}</div>
       <a class="rk-link" href="${ffvResultsUrl(club.id, false)}" target="_blank" rel="noopener">Tous les matchs sur le site de la FFVolley <i data-lucide="external-link" width="13" height="13" style="vertical-align:-2px"></i></a>`);
   const list = document.querySelector('#rank-body .mc-list');
+  list.addEventListener('click', ev=>{ const b = ev.target.closest('.mc-cal'); if(!b) return; ev.stopPropagation();
+    const card = b.closest('.mc-card'), e = ents.find(x=> entryKey(x) === card.dataset.key); if(e) addMatchToCalendar(e, [b.dataset.code], b.dataset.loc); });
   const saveOrder = ()=>{ teamPrefs(club.id).order = [...list.querySelectorAll('.mc-card')].map(c=> c.dataset.key); saveClubTeams(); };
   list.querySelectorAll('.mc-card').forEach(card=>{
     const e = ents.find(x=> entryKey(x) === card.dataset.key);
