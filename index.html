@@ -757,6 +757,27 @@
   .fi-act{ display:flex; gap:8px; }
   .fi-go{ flex:1; border:0; border-radius:12px; background:var(--text-hi); color:var(--bg-card); font:inherit; font-weight:800; font-size:14px; min-height:44px; cursor:pointer; }
   .fi-x{ border:0; border-radius:12px; background:var(--bg-card-hi); color:var(--text-mid); font:inherit; font-weight:700; font-size:14px; padding:0 16px; min-height:44px; cursor:pointer; }
+  .db-open{ width:100%; display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; margin:0 0 14px; border:0; border-radius:14px; background:#1F3D63; color:#fff; font:inherit; font-weight:800; font-size:14.5px; cursor:pointer; }
+  .db-seg{ display:flex; background:var(--bg-card-hi); border:1px solid var(--line); border-radius:999px; padding:3px; margin:4px 0 12px; }
+  .db-seg button{ flex:1; border:0; background:none; font:inherit; font-size:13px; font-weight:700; color:var(--text-mid); padding:8px; border-radius:999px; cursor:pointer; min-height:36px; }
+  .db-seg button.on{ background:var(--text-hi); color:var(--bg-card); }
+  .db-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .db-tile{ background:var(--bg-card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; display:flex; flex-direction:column; gap:3px; }
+  .db-tile span{ font-size:12px; font-weight:700; color:var(--text-mid); }
+  .db-tile b{ font-size:26px; font-weight:900; color:var(--text-hi); } .db-tile b.zero{ color:#D2432F; }
+  .db-tile small{ font-size:11.5px; color:var(--text-mid); } .db-tile small.up{ color:#1B8A7E; font-weight:700; } .db-tile small.down{ color:#D2432F; font-weight:700; }
+  .db-tile.dk{ background:#1F3D63; border-color:#1F3D63; } .db-tile.dk span, .db-tile.dk small{ color:#C9D4E2; } .db-tile.dk b{ color:#fff; } .db-tile.dk small.up{ color:#7FE0CF; } .db-tile.dk small.down{ color:#FFB4A6; }
+  .db-card{ background:var(--bg-card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-top:10px; display:flex; flex-direction:column; gap:10px; }
+  .db-card > b{ font-size:14px; } .db-card > small{ font-size:11.5px; color:var(--text-mid); }
+  .db-bars{ display:flex; align-items:flex-end; gap:2px; height:90px; } .db-bars i{ flex:1; background:#C9D4E2; border-radius:3px 3px 0 0; min-width:2px; } .db-bars i.we{ background:#1F3D63; }
+  .db-h{ font-size:12.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--text-mid); margin:18px 0 0; }
+  .db-st{ display:flex; flex-direction:column; gap:4px; } .db-st div{ display:flex; justify-content:space-between; font-size:13px; } .db-st b.zero{ color:#D2432F; }
+  .db-st i{ display:block; height:10px; border-radius:5px; background:#1F3D63; }
+  .db-warn{ background:#FDE8E4; color:#5A2A20; border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.4; } .db-warn b{ color:#A8321F; }
+  .db-list{ gap:0; padding:2px 14px; } .db-list > div, .db-club{ display:flex; align-items:center; gap:10px; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+  .db-list > div:last-child, .db-club:last-child{ border-bottom:0; }
+  .db-club{ width:100%; border-left:0; border-right:0; border-top:0; background:none; font:inherit; color:var(--text-hi); text-align:left; cursor:pointer; }
+  .db-club .n{ width:16px; font-weight:900; color:var(--text-mid); } .db-club .nm{ flex:1; min-width:0; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .wk-head{ display:flex; align-items:center; gap:10px; padding:26px 18px 12px; }
   .wk-head .home-sec-title{ padding:0; }
   .wk-info{ flex:none; width:28px; height:28px; border-radius:50%; border:0; background:#D8DEE3; color:#1E3550; display:flex; align-items:center; justify-content:center; cursor:pointer; }
@@ -3872,6 +3893,7 @@ function displayTitleOf(spot){
 }
 /* Mesure d'usage anonyme : un simple compteur par jour et par action, sans cookie ni identifiant. */
 const EV_CAP = 40;
+setTimeout(()=>{ if(LANG === 'en') trackEvent('lang_en'); }, 3000);
 function trackEvent(name){
   if(!SB_ON || !/^https?:/.test(location.protocol)) return;
   try{
@@ -5335,8 +5357,13 @@ async function fillClubTeams(club){
   refreshIcons();
 }
 
+function trackClub(club){
+  if(!SB_ON || !/^https?:/.test(location.protocol)) return;
+  try{ const k = 'vs_cv_' + club.id; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
+    fetch(SUPABASE_URL + '/rest/v1/rpc/track_club', { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json', apikey:SUPABASE_ANON_KEY, Authorization:'Bearer ' + SUPABASE_ANON_KEY }, body: JSON.stringify({ p_club: rawClubId(club) }) }).catch(()=>{}); }catch(e){}
+}
 function openClubFromMap(club){
-  currentSpotId = null; trackEvent('club_open');
+  currentSpotId = null; trackEvent('club_open'); trackClub(club);
   sheetEl.innerHTML = clubSheetHTML(club);
   addSheetClose();
   refreshIcons();
@@ -5613,6 +5640,7 @@ function usageStatsHTML(views, weekAgo){
 /* Panneau de modération (visible uniquement par l'administrateur) */
 async function renderAdminPanel(){
   const box = document.getElementById('admin-panel'); if(!box) return;
+  if(!box.dataset.dbBound){ box.dataset.dbBound = '1'; box.addEventListener('click', e=>{ if(e.target.closest('#db-open')) openDashboard(); }); }
   if(!SB_ON || !IS_ADMIN){ box.innerHTML = ''; return; }
   const since = new Date(Date.now() - 30*864e5).toISOString().slice(0,10);
   if(!ES_SNAP_INFO) await getEsSnapshot(false);
@@ -5625,7 +5653,7 @@ async function renderAdminPanel(){
   const spotOfKey = k => spots.find(x=> ovKey(x) === k);
   const today = new Date().toISOString().slice(0,10), weekAgo = new Date(Date.now() - 7*864e5).toISOString().slice(0,10);
   const sum = f => (views||[]).filter(f).reduce((a,v)=>a+v.views,0);
-  const statsHTML = `<div class="filter-section-label" style="padding:4px 0 8px;">Visites (sans cookie)</div>
+  const statsHTML = `<button class="db-open" id="db-open" type="button"><i data-lucide="bar-chart-3" width="18" height="18"></i>Ouvrir le tableau de bord</button><div class="filter-section-label" style="padding:4px 0 8px;">Visites (sans cookie)</div>
     <div class="admin-item" style="display:flex;justify-content:space-between;gap:8px;text-align:center;">
       <div><b style="font-size:20px">${sum(v=>v.day===today)}</b><br><span style="color:var(--text-mid);font-size:12px">aujourd'hui</span></div>
       <div><b style="font-size:20px">${sum(v=>v.day>weekAgo)}</b><br><span style="color:var(--text-mid);font-size:12px">7 jours</span></div>
@@ -6471,6 +6499,7 @@ function clubsAtGym(g){
   return out;
 }
 async function openGymPage(g){
+  trackEvent('gym_open');
   const cl = clubsAtGym(g);
   const q = encodeURIComponent([g.name, g.address, g.postcode, g.city].filter(Boolean).join(' '));
   const head = `<div class="cp-head"><div class="gp-ic"><i data-lucide="building-2" width="22" height="22"></i></div><div style="min-width:0"><div class="cp-title">${esc(g.name)}</div><div class="cp-sub">${esc([g.address, [g.postcode, g.city].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}</div></div></div>
@@ -6815,6 +6844,52 @@ async function openScoreImage(x){
   if(sh) sh.addEventListener('click', async ()=>{ try{ await navigator.share({ files:[file], text: 'volleyspot.fr' }); trackEvent('score_share'); }catch(e){} });
   document.getElementById('si-dl').addEventListener('click', ()=> trackEvent('score_dl'));
 }
+/* ---- Tableau de bord d'utilisation (administrateur) : chiffres clés, parcours, nouveautés, clubs les plus ouverts ---- */
+let DASH_DAYS = 30;
+function dashPct(c, p){ if(!p) return ''; const d = Math.round((c - p) / p * 100); return (d > 0 ? '+' : '') + d + ' %'; }
+async function openDashboard(days){
+  if(days) DASH_DAYS = days;
+  const head = `<div class="cp-head"><div style="min-width:0"><div class="cp-title">Tableau de bord</div><div class="cp-sub">Visible par toi seul · compteurs anonymes</div></div></div>`;
+  const seg = `<div class="db-seg">${[7, 30, 90].map(d=> `<button data-d="${d}" class="${d === DASH_DAYS ? 'on' : ''}">${d} jours</button>`).join('')}</div>`;
+  showClubPanel(head + seg + `<div class="home-empty">Chargement…</div>`);
+  const { data, error } = await sb.rpc('admin_dashboard', { p_days: DASH_DAYS });
+  if(error || !data){ showClubPanel(head + seg + `<div class="home-empty">Statistiques indisponibles.</div>`); bindDash(); return; }
+  const C = data.cur || {}, P = data.prev || {}, g = (o, k)=> +(o[k] || 0);
+  C.opens = g(C, 'app') + g(C, 'install'); P.opens = g(P, 'app') + g(P, 'install');
+  const tile = (lab, k, dark, sub)=>{ const c = g(C, k), d = dashPct(c, g(P, k));
+    return `<div class="db-tile ${dark ? 'dk' : ''}"><span>${lab}</span><b>${c.toLocaleString('fr-FR')}</b><small class="${d.startsWith('+') ? 'up' : d.startsWith('-') ? 'down' : ''}">${sub || (d ? d + ' vs période d’avant' : '—')}</small></div>`; };
+  const share = g(C, 'ev:share') + g(C, 'ev:score_share') + g(C, 'ev:score_dl');
+  const daily = data.daily || [], mx = Math.max(1, ...daily.map(x=> +x[1]));
+  const bars = daily.map(x=>{ const dt = new Date(x[0] + 'T12:00:00'), we = dt.getDay() === 0 || dt.getDay() === 6;
+    return `<i class="${we ? 'we' : ''}" style="height:${Math.max(3, Math.round(+x[1] / mx * 100))}%" title="${esc(x[0])} : ${+x[1]}"></i>`; }).join('');
+  const steps = [['Ouvrent l’appli', g(C, 'opens')], ['Ouvrent une fiche club', g(C, 'ev:club_open')], ['Ajoutent un favori', g(C, 'ev:fav_add')],
+    ['Installent l’appli', g(C, 'ev:install')], ['Activent les notifications', g(C, 'ev:push_on')]];
+  let worst = -1, wr = 2;
+  steps.forEach((s, i)=>{ if(i && steps[i - 1][1]){ const r = s[1] / steps[i - 1][1]; if(r < wr){ wr = r; worst = i; } } });
+  const top = steps[0][1] || 1;
+  const funnel = steps.map((s, i)=> `<div class="db-st"><div><span>${s[0]}</span><b class="${!s[1] ? 'zero' : ''}">${s[1].toLocaleString('fr-FR')}</b></div><i style="width:${Math.max(s[1] ? 2 : 0, Math.round(s[1] / top * 100))}%"></i></div>`).join('');
+  const news = [['Récap du week-end ouvert', 'ev:recap_open'], ['Images de score créées', 'ev:score_img'], ['Matchs ajoutés à l’agenda', 'ev:cal_add'],
+    ['Calendriers d’équipe suivis', 'ev:cal_sub'], ['Raccourcis de l’icône', 'ev:shortcut'], ['Version anglaise', 'ev:lang_en'], ['Ouvertures depuis l’appli installée', 'install']];
+  const topClubs = (data.top || []).map((t, i)=>{ const c = clubs.find(x=> rawClubId(x) === t[0]);
+    return `<button class="db-club" data-cid="${esc(c ? c.id : '')}"><span class="n">${i + 1}</span>${c ? clubBadgeHTML(c, 28) : ''}<span class="nm">${esc(c ? c.name : t[0])}</span><b>${(+t[1]).toLocaleString('fr-FR')}</b></button>`; }).join('');
+  showClubPanel(head + seg + `
+    <div class="db-grid">${tile('Ouvertures', 'opens', true)}${tile('Fiches club ouvertes', 'ev:club_open')}${tile('Favoris ajoutés', 'ev:fav_add')}
+      <div class="db-tile"><span>Partages</span><b>${share.toLocaleString('fr-FR')}</b><small>fiches + scores</small></div>
+      <div class="db-tile"><span>Comptes</span><b>${(+data.accounts || 0).toLocaleString('fr-FR')}</b><small>favoris synchronisés</small></div>
+      <div class="db-tile"><span>Notifications</span><b class="${+data.push ? '' : 'zero'}">${(+data.push || 0).toLocaleString('fr-FR')}</b><small>appareils abonnés</small></div></div>
+    <div class="db-card"><b>Ouvertures par jour</b><div class="db-bars">${bars}</div><small>Samedis et dimanches en bleu foncé</small></div>
+    <div class="db-h">Parcours</div>
+    <div class="db-card">${funnel}${worst > 0 ? `<div class="db-warn"><b>À travailler :</b> le passage « ${steps[worst - 1][0].toLowerCase()} » → « ${steps[worst][0].toLowerCase()} » (${Math.round(wr * 100)} %).</div>` : ''}</div>
+    <div class="db-h">Nouveautés : utilisées ?</div>
+    <div class="db-card db-list">${news.map(n=> `<div><span>${n[0]}</span><b>${g(C, n[1]).toLocaleString('fr-FR')}</b></div>`).join('')}</div>
+    <div class="db-h">Clubs les plus ouverts</div>
+    <div class="db-card db-list">${topClubs || '<div><span>Pas encore de données : le comptage par club commence aujourd’hui.</span></div>'}</div>
+    <div class="db-h">Via Google</div>
+    <div class="db-card db-list"><div><span>Pages club</span><b>${g(C, 'club').toLocaleString('fr-FR')}</b></div><div><span>Pages département et ville</span><b>${g(C, 'dep').toLocaleString('fr-FR')}</b></div></div>`);
+  bindDash();
+  document.querySelectorAll('#rank-body .db-club[data-cid]').forEach(b=> b.addEventListener('click', ()=>{ const c = clubs.find(x=> x.id === b.dataset.cid); if(c){ closeStanding(); switchView('map'); openClubFromMap(c); } }));
+}
+function bindDash(){ document.querySelectorAll('#rank-body .db-seg button').forEach(b=> b.addEventListener('click', ()=> openDashboard(+b.dataset.d))); }
 function closeStanding(){ document.getElementById('rank-backdrop').classList.remove('show'); }
 document.getElementById('rank-backdrop').addEventListener('click', e=>{ if(e.target.id === 'rank-backdrop') closeStanding(); });
 document.getElementById('rank-close').addEventListener('click', closeStanding);
