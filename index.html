@@ -48,7 +48,7 @@
 (function(){ try{
   var q = new URLSearchParams(location.search), d = document.documentElement;
   if(q.get('accueil') === '1' || (localStorage.getItem('vs_home_v1') === '1' && q.get('accueil') !== '2')) return;
-  if(q.has('club') || q.has('tournoi') || q.has('tournois') || q.has('jeunes') || q.has('recrutement') || q.has('admin')) d.classList.add('vs-boot-direct');
+  if(q.has('club') || q.has('tournoi') || q.has('tournois') || q.has('jeunes') || q.has('recrutement') || q.has('admin') || q.has('prochain') || q.has('carte') || q.has('pres')) d.classList.add('vs-boot-direct');
   else d.classList.add('vs-boot-home');
 }catch(e){} })();
 </script>
@@ -5303,7 +5303,7 @@ function openEditForm(club){
 }
 /* Ce que font les visiteurs (30 derniers jours), à partir des compteurs anonymes. */
 const EV_LABELS = [['club_open','Fiches club ouvertes'],['spot_open','Fiches terrain ouvertes'],['search','Recherches'],['near_me','« Près de moi »'],
-  ['directions','Itinéraires'],['contact','Clics contact (email, tél.)'],['results','Clics résultats et classements'],['fav_add','Favoris ajoutés'],['cal_add','Matchs ajoutés à un agenda'],['cal_sub','Abonnements calendrier'],['push_offer','Propositions de notifications'],['push_on','Notifications activées depuis un favori'],
+  ['directions','Itinéraires'],['contact','Clics contact (email, tél.)'],['results','Clics résultats et classements'],['fav_add','Favoris ajoutés'],['shortcut','Ouvertures par raccourci'],['cal_add','Matchs ajoutés à un agenda'],['cal_sub','Abonnements calendrier'],['push_offer','Propositions de notifications'],['push_on','Notifications activées depuis un favori'],
   ['share','Partages'],['transport','Affichage des transports'],['login','Connexions'],['claim','Demandes de gestion de club'],['club_edit','Fiches club modifiées'],
   ['checkin','Check-ins'],['session_create','Sessions créées'],['session_join','Inscriptions à une session'],['spot_add','Terrains proposés'],['install','Installations de l’appli'],['tourn_list','Ouvertures de « Tournois »'],['tourn_open','Tournois consultés'],['tourn_link','Clics vers le site d’un tournoi'],['tourn_add','Tournois publiés'],['youth_open','Ouvertures de « Jeunes »'],['youth_search','Recherches jeunes (âge)']];
 function usageStatsHTML(views, weekAgo){
@@ -6851,6 +6851,27 @@ document.getElementById('youth-backdrop').addEventListener('click', e=>{ if(e.ta
   hideLandingScreen(); setTimeout(()=>{ hideHome(); openYouth(); }, 300);
 })();
 /* Liens des alertes admin : ?recrutement=1 ouvre la page Recrutement, ?admin=1 le Profil (modération). */
+/* Raccourcis de l'icône (appui long, manifest « shortcuts ») : ?prochain=1, ?carte=1, ?pres=1. */
+(function openFromShortcut(){
+  let q = null; try{ q = new URLSearchParams(location.search); }catch(e){}
+  if(!q || !(q.has('prochain') || q.has('carte') || q.has('pres'))) return;
+  hideLandingScreen();
+  setTimeout(()=>{
+    hideHome();
+    if(typeof trackEvent === 'function') trackEvent('shortcut');
+    if(q.has('carte')){ switchView('map'); return; }
+    if(q.has('pres')){ switchView('clubs'); const b = document.getElementById('clubs-near-btn'); if(b) b.click(); return; }
+    let tries = 0;
+    const go = ()=>{
+      const fc = clubs.find(c=> favorites.has(c.id));
+      if(!fc && ++tries < 8){ setTimeout(go, 400); return; }
+      if(fc){ switchView('map'); if(fc.latitude != null) map.setView([fc.latitude, fc.longitude], 15); openClubFromMap(fc); }
+      else{ switchView('favorites'); showToast('Ajoute un club en favori pour voir ici son prochain match', 'star'); }
+    };
+    go();
+  }, 500);
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
+})();
 (function openFromAlertUrl(){
   let q = null; try{ q = new URLSearchParams(location.search); }catch(e){}
   if(!q || !(q.has('recrutement') || q.has('admin'))) return;
