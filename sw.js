@@ -1,5 +1,5 @@
 /* VolleySpot — service worker : appli disponible hors ligne après la 1re visite. */
-const VERSION = 'vs-2026-12-22c';
+const VERSION = 'vs-2026-12-22d';
 const SHELL = ['./', 'index.html', 'data/donnees.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/markercluster/leaflet.markercluster.js',
   'vendor/markercluster/MarkerCluster.css', 'vendor/markercluster/MarkerCluster.Default.css',

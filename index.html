@@ -895,6 +895,8 @@
   .gp-teams{ font-size:14px; font-weight:700; color:var(--text-hi); margin:2px 0 6px; }
   .gp-sub{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--text-mid); }
   .gp-line{ display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-hi); margin-bottom:8px; }
+  .loisir-pill{ background:#EAF3DE !important; color:#27500A !important; border-color:#CFE3B5 !important; }
+  html[data-theme="dark"] .loisir-pill{ background:#1E3A1A !important; color:#B9E29B !important; border-color:#2E5228 !important; }
   .adm-gym{ border:1px solid var(--line); border-radius:12px; padding:9px; margin-top:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-card-hi); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
@@ -2657,6 +2659,7 @@ let mapDepFilter = '';
 
 function clubMatchesCategory(c, catFilter){
   if(!catFilter || catFilter==='Tous') return true;
+  if(catFilter==='Loisir') return !!(CLUB_DETAILS[c.id] && CLUB_DETAILS[c.id].loisir);
   const labels = pouleLabels(c.categories);
   if(catFilter==='National') return labels.some(isNationalLabel);
   /* Les poules « DEP » sans genre (ARG, ARH… du Val-d'Oise) apparaissent sous DEP M et DEP F. */
@@ -4505,7 +4508,7 @@ applySeasonLevels();
 applyTopLevels();
 /* Les catégories jeunes (U18) ne sont plus affichées. */
 clubs.forEach(c=>{ if(c.categories) c.categories = c.categories.filter(x=> pouleLabel(x) !== 'U18'); });
-const QUICK_CATS = ['Tous','PRO M','PRO F','ELITE M','ELITE F','N2M','N2F','N3M','N3F','PRENAT M','PRENAT F','REG 1 M','REG 1 F','REG 2 M','REG 2 F','DEP M','DEP F','National'];
+const QUICK_CATS = ['Tous','Loisir','PRO M','PRO F','ELITE M','ELITE F','N2M','N2F','N3M','N3F','PRENAT M','PRENAT F','REG 1 M','REG 1 F','REG 2 M','REG 2 F','DEP M','DEP F','National'];
 let clubDepFilter = 'Tous';
 let clubGenderFilter = 'Tous';
 let clubCategorySearch = '';
@@ -4864,7 +4867,7 @@ function renderClubs(keepPage){
         : `${filtered.length} club${filtered.length>1?'s':''} sur ${clubs.length}`);
   }
   if(!filtered.length){
-    list.innerHTML = `<div class="empty-state"><div class="icon-wrap"><i data-lucide="search-x" width="24" height="24"></i></div><div class="t">Aucun club trouvé</div>Essaie un autre filtre ou une autre catégorie.</div>`;
+    list.innerHTML = `<div class="empty-state"><div class="icon-wrap"><i data-lucide="search-x" width="24" height="24"></i></div><div class="t">Aucun club trouvé</div>${clubCategorySearch==='Loisir' ? "Peu de clubs ont encore indiqué leur section loisir. Tu gères un club ? Revendique sa fiche et coche « Section loisir »." : 'Essaie un autre filtre ou une autre catégorie.'}</div>`;
     refreshIcons();
     return;
   }
@@ -4890,6 +4893,7 @@ function renderClubs(keepPage){
         <div class="dep-pill">Dép. ${c.dep||'—'}</div>
         <div class="gender-pill">${c.gender}</div>
         ${clubRecruitPill(c)}
+        ${CLUB_DETAILS[c.id] && CLUB_DETAILS[c.id].loisir ? `<div class="dep-pill loisir-pill">Section loisir</div>` : ''}
       </div>
       <div class="cat-row" data-club="${esc(c.id)}">${pouleLabels(c.categories).map(cat=> catPillHTML(cat)).join('')}</div>
       ${c.homeGym ? `<div class="practical-row" style="margin-top:12px;">
@@ -5159,6 +5163,7 @@ function clubDetailsHTML(club){
       <div class="badge-row" style="margin-top:0;">${d.recruiting ? `<div class="badge pos"><i data-lucide="user-plus" width="13" height="13"></i> Recrute</div>` : ''}${d.trial ? `<div class="badge pos"><i data-lucide="check" width="13" height="13"></i> Essai gratuit</div>` : ''}</div>
       <div class="practical-row" style="margin-top:10px;">
         ${d.recruiting && d.recruiting_note ? `<div class="line"><i data-lucide="megaphone" width="13" height="13"></i><span>${esc(d.recruiting_note)}</span></div>` : ''}
+        ${d.loisir ? `<div class="line"><i data-lucide="smile" width="13" height="13"></i><span><b>Section loisir</b>${d.loisir_note ? ' · ' + esc(d.loisir_note) : ' · jouer sans compétition'}</span></div>` : ''}
         ${d.description ? `<div class="line"><i data-lucide="info" width="13" height="13"></i><span class="pre">${esc(d.description)}</span></div>` : ''}
         ${d.schedule ? `<div class="line"><i data-lucide="clock" width="13" height="13"></i><span class="pre"><b>Entraînements</b>\n${esc(d.schedule)}</span></div>` : ''}
         ${d.age_groups ? `<div class="line"><i data-lucide="users" width="13" height="13"></i><span><b>Catégories d'âge :</b> ${esc(d.age_groups)}</span></div>` : ''}
@@ -5238,6 +5243,8 @@ function openEditForm(club){
     <label class="chk"><input type="checkbox" id="cd-recruiting" ${d.recruiting?'checked':''}> Le club recrute</label>
     <label>Précision sur le recrutement</label><input class="form-input" id="cd-recruiting_note" maxlength="150" value="${v('recruiting_note')}" placeholder="ex : on cherche des passeuses pour l'équipe R2 F">
     <label class="chk"><input type="checkbox" id="cd-trial" ${d.trial?'checked':''}> Séance d'essai gratuite</label>
+    <label class="chk"><input type="checkbox" id="cd-loisir" ${d.loisir?'checked':''}> Section loisir (jouer sans compétition)</label>
+    <label>Créneau loisir <span style="font-weight:400">(facultatif)</span></label><input class="form-input" id="cd-loisir_note" maxlength="150" value="${v('loisir_note')}" placeholder="ex : mardi 20h30-22h30, mixte, tous niveaux">
     <label>Présentation</label><textarea id="cd-description" maxlength="600">${v('description')}</textarea>
     <label>Horaires d'entraînement</label><textarea id="cd-schedule" maxlength="800" placeholder="Lundi 20h-22h : seniors M&#10;Mercredi 18h-20h : jeunes">${v('schedule')}</textarea>
     <label>Catégories d'âge</label><input class="form-input" id="cd-age_groups" maxlength="120" value="${v('age_groups')}" placeholder="M13 à seniors, loisirs">
@@ -5254,7 +5261,7 @@ function openEditForm(club){
     <button class="submit-btn" id="cd-save">Enregistrer la fiche</button>`);
   { const ac = document.getElementById('cd-adm-core'); if(ac) ac.addEventListener('click', ()=>{ closeClubAdmin(); openClubFullEdit(club, club.id); }); }
   let newLogo = d.logo || null;
-  const TXT = ['recruiting_note','description','schedule','age_groups','ecole_volley','price','venue_note','contact_email','contact_phone','website','instagram','facebook'];
+  const TXT = ['loisir_note','recruiting_note','description','schedule','age_groups','ecole_volley','price','venue_note','contact_email','contact_phone','website','instagram','facebook'];
   const collect = ()=>{ const r = { logo:newLogo }; TXT.forEach(k=>{ r[k] = document.getElementById('cd-'+k).value.trim() || null; }); return r; };
   const refreshPct = ()=>{ const cp = clubCompletion(collect());
     document.getElementById('cd-pct').textContent = cp.pct + ' %'; document.getElementById('cd-bar').style.width = cp.pct + '%';
@@ -5285,6 +5292,7 @@ function openEditForm(club){
     if(row.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.contact_email)){ document.getElementById('cd-err').textContent = 'Adresse email invalide.'; return; }
     row.recruiting = document.getElementById('cd-recruiting').checked;
     row.trial = document.getElementById('cd-trial').checked;
+    row.loisir = document.getElementById('cd-loisir').checked;
     const { error } = await sb.from('club_details').upsert(row);
     if(error){ document.getElementById('cd-err').textContent = 'Enregistrement impossible : ' + error.message; return; }
     CLUB_DETAILS[club.id] = Object.assign({}, d, row); trackEvent('club_edit');
