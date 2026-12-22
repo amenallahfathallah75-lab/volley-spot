@@ -48,7 +48,7 @@
 (function(){ try{
   var q = new URLSearchParams(location.search), d = document.documentElement;
   if(q.get('accueil') === '1' || (localStorage.getItem('vs_home_v1') === '1' && q.get('accueil') !== '2')) return;
-  if(q.has('club') || q.has('tournoi') || q.has('tournois') || q.has('jeunes') || q.has('recrutement') || q.has('admin') || q.has('prochain') || q.has('carte') || q.has('pres')) d.classList.add('vs-boot-direct');
+  if(q.has('club') || q.has('tournoi') || q.has('tournois') || q.has('jeunes') || q.has('recrutement') || q.has('admin') || q.has('prochain') || q.has('carte') || q.has('pres') || q.has('recap')) d.classList.add('vs-boot-direct');
   else d.classList.add('vs-boot-home');
 }catch(e){} })();
 </script>
@@ -703,6 +703,45 @@
   .mc-empty{ font-size:12.5px; color:var(--text-low); padding:8px 0 2px; }
   .mc-grip{ flex:none; width:26px; height:44px; display:flex; align-items:center; justify-content:center; color:var(--text-low); touch-action:none; cursor:grab; }
   .mc-card.fav-dragging{ position:relative; z-index:5; box-shadow:0 10px 26px rgba(24,43,46,.22); border-color:var(--accent-2); }
+  #home-recap:empty{ display:none; }
+  #home-recap{ padding:0 16px; margin-top:18px; }
+  .wr-card{ background:#1F3D63; color:#fff; border-radius:22px; padding:18px; display:flex; flex-direction:column; gap:14px; }
+  .wr-top{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .wr-top > div{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .wr-k{ font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#F2B8AE; }
+  .wr-t{ font-size:21px; font-weight:900; }
+  .wr-n{ flex:none; background:rgba(255,255,255,.14); border-radius:999px; padding:6px 11px; font-size:12px; font-weight:700; }
+  .wr-list{ display:flex; flex-direction:column; gap:8px; }
+  .wr-row{ display:flex; align-items:center; gap:10px; width:100%; border:0; cursor:pointer; text-align:left; font:inherit; color:inherit; background:rgba(255,255,255,.08); border-radius:14px; padding:10px 12px; }
+  .wr-mid{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .wr-mid b{ font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wr-mid span{ font-size:12px; color:#C9D4E2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wr-sc{ font-weight:900; font-size:18px; }
+  .wr-wl{ border-radius:6px; padding:3px 6px; font-size:11px; font-weight:800; color:#fff; }
+  .wr-wl.w{ background:#1B8A7E; } .wr-wl.l{ background:#D2432F; }
+  .wr-act, .si-act{ display:flex; gap:8px; }
+  .wr-share, .wr-more{ flex:1; display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; border:0; border-radius:12px; font:inherit; font-weight:800; font-size:14px; cursor:pointer; text-decoration:none; }
+  .wr-share{ background:#D2432F; color:#fff; }
+  .wr-more{ background:rgba(255,255,255,.12); color:#fff; }
+  .rp-hero{ background:var(--bg-card); border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:12px; margin-top:6px; }
+  .rp-cat{ display:flex; justify-content:space-between; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-mid); }
+  .rp-cat span{ color:#1B8A7E; white-space:nowrap; }
+  .rp-vs{ display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .rp-team{ width:96px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; font-size:12.5px; font-weight:700; color:var(--text-mid); }
+  .rp-team.me{ color:var(--text-hi); }
+  .rp-sc{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:32px; font-weight:900; color:var(--text-hi); }
+  .rp-sc.w{ color:#1B8A7E; } .rp-sc.l{ color:#D2432F; }
+  .rp-sc small{ font-size:11px; font-weight:600; color:var(--text-mid); text-align:center; }
+  .rp-share{ align-self:flex-start; display:flex; align-items:center; gap:6px; min-height:40px; border:0; background:none; padding:0; font:inherit; font-size:13.5px; font-weight:800; color:var(--accent); cursor:pointer; }
+  .rp-list{ margin-top:12px; }
+  .rp-list .wr-row{ background:var(--bg-card); border:1px solid var(--line); color:var(--text-hi); }
+  .rp-list .wr-mid span{ color:var(--text-mid); }
+  .rp-shb{ display:flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; color:var(--accent); }
+  .rp-next{ margin-top:12px; background:#0F6B62; color:#fff; border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:6px; }
+  .rp-next span{ font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#BFE5DF; }
+  .rp-next b{ font-size:14px; font-weight:700; }
+  .si-prev{ display:block; width:min(100%, 300px); margin:10px auto 14px; border-radius:16px; box-shadow:0 8px 24px rgba(24,43,46,.18); }
+  .si-act .wr-more{ background:var(--bg-card-hi); color:var(--text-hi); border:1px solid var(--line); }
   .wk-head{ display:flex; align-items:center; gap:10px; padding:26px 18px 12px; }
   .wk-head .home-sec-title{ padding:0; }
   .wk-info{ flex:none; width:28px; height:28px; border-radius:50%; border:0; background:#D8DEE3; color:#1E3550; display:flex; align-items:center; justify-content:center; cursor:pointer; }
@@ -1325,6 +1364,7 @@
     <button class="hr-next" id="hr-next" aria-label="Voir les autres choix"><i data-lucide="chevron-right" width="18" height="18"></i></button>
     <div class="hr-track" aria-hidden="true"><i id="hr-thumb"></i></div>
     </div>
+    <div id="home-recap"></div>
     <div id="home-weekend"></div>
     <div class="home-sec-title">Mes clubs &amp; lieux favoris</div>
     <div class="home-tabs" id="home-tabs" role="tablist"></div>
@@ -1821,6 +1861,19 @@ const EN = {
   "Équipes jeunes":"Youth teams",
   "Équipes seniors":"Senior teams",
   "Itinéraire":"Directions",
+  "Ton week-end volley":"Your volleyball weekend",
+  "Voir le récap":"See the recap",
+  "Partager":"Share",
+  "Partager ce score":"Share this score",
+  "Ton récap":"Your recap",
+  "Week-end prochain":"Next weekend",
+  "Partager le score":"Share the score",
+  "Enregistrer":"Save",
+  "Image au format story":"Story-size image",
+  "Création de l’image…":"Creating the image…",
+  "Chargement des résultats…":"Loading results…",
+  "Pas de résultat ce week-end":"No results this weekend",
+  "Récap du week-end (dimanche 20h)":"Weekend recap (Sunday 8pm)",
   'Ouvre le fichier pour l\'ajouter à ton agenda':'Open the file to add it to your calendar','Langue / Language':'Language',
 };
 const ORD = n=> { n = +n; const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
@@ -1846,6 +1899,9 @@ const EN_RX = [
   [/^Équipes jeunes (\d{4}\/\d{4})$/, (m, a)=> `Youth teams ${a}`],
   [/^N° (\S+) · Dép\. (.+)$/, (m, a, b)=> `No. ${a} · Dept. ${b}`],
   [/^(.+) · (Masculin|Féminin|Mixte)$/, (m, a, b)=> `${a} · ${EN[b]}`],
+  [/^(\d+) victoires?(?:, (\d+) défaites?)?$/, (m, a, b)=> `${a} win${a > 1 ? 's' : ''}` + (b ? `, ${b} loss${b > 1 ? 'es' : ''}` : '')],
+  [/^(\d+) défaites?$/, (m, a)=> `${a} loss${a > 1 ? 'es' : ''}`],
+  [/^(\d+) équipes?$/, (m, a)=> `${a} team${a > 1 ? 's' : ''}`],
   [/^(\d+) clubs?$/, (m, a)=> `${a} club${a > 1 ? 's' : ''}`],
   [/^Clubs qui y jouent · (\d+)$/, (m, a)=> `Clubs playing here · ${a}`],
   [/^Photos \((\d+)\)$/, (m, a)=> `Photos (${a})`],
@@ -5665,7 +5721,7 @@ function bindSpotPhotos(spot){
    à push_save. La fonction « push », lancée toutes les 30 min, envoie le rappel la veille (18h)
    et le score final. Stockage local : vs_push = { follows:[…], prefs:{ veille, score } }. */
 const VAPID_PUB = 'BCmJcV4jzy9bxbhCABnJ6TaVkswUGlTTlQeoOW4NRb8WXwI5--FBUCBoSqfEhZRiGYF2vr2Evw9pL0j0QxXXcRk';
-let PUSH = { follows:[], prefs:{ veille:true, score:true } };
+let PUSH = { follows:[], prefs:{ veille:true, score:true, recap:true } };
 try{ const v = JSON.parse(localStorage.getItem('vs_push') || 'null'); if(v && Array.isArray(v.follows)) PUSH = Object.assign(PUSH, v); }catch(e){}
 function savePushLocal(){ try{ localStorage.setItem('vs_push', JSON.stringify(PUSH)); }catch(e){} renderPushCount(); }
 function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
@@ -5802,6 +5858,7 @@ function openPushSettings(){
     ${msg ? `<div class="profile-note">${esc(msg)}</div>` : ''}
     <label class="pu-sw"><span>Rappel la veille (18h)</span><input type="checkbox" id="pu-veille" ${PUSH.prefs.veille ? 'checked' : ''}></label>
     <label class="pu-sw"><span>Score final</span><input type="checkbox" id="pu-score" ${PUSH.prefs.score ? 'checked' : ''}></label>
+    <label class="pu-sw"><span>Récap du week-end (dimanche 20h)</span><input type="checkbox" id="pu-recap" ${PUSH.prefs.recap !== false ? 'checked' : ''}></label>
     ${IS_ADMIN ? `<label class="pu-sw"><span>Alertes de modération<br><span style="color:var(--text-mid);font-size:12.5px;font-weight:500;">Terrains, photos, annonces, demandes de club</span></span><input type="checkbox" id="pu-admin" ${PUSH.admin ? 'checked' : ''}></label>` : ''}
     <div class="filter-section-label" style="padding:14px 0 6px;">Équipes suivies</div>
     ${ids.length ? ids.map(id=>{ const l = byClub[id];
@@ -5809,7 +5866,7 @@ function openPushSettings(){
         <button class="btn-ghost" data-pu-rm="${esc(id)}" style="color:var(--danger);">Retirer</button></div>`; }).join('')
       : `<div class="profile-note">Aucune équipe suivie. Ouvre la fiche d'un club, onglet Matchs, puis « Me prévenir des matchs ».</div>`}`);
   const upd = async ()=>{ savePushLocal(); if(PUSH.follows.length || ids.length) await syncPush(false); };
-  ['veille','score'].forEach(k=> document.getElementById('pu-' + k).addEventListener('change', e=>{ PUSH.prefs[k] = e.target.checked; upd(); }));
+  ['veille','score','recap'].forEach(k=> document.getElementById('pu-' + k).addEventListener('change', e=>{ PUSH.prefs[k] = e.target.checked; upd(); }));
   const pa = document.getElementById('pu-admin');
   if(pa) pa.addEventListener('change', async ()=>{
     const on = pa.checked;
@@ -6447,6 +6504,7 @@ function wkBind(box){
   refreshIcons();
 }
 async function renderHomeWeekend(){
+  renderHomeRecap();
   const box = document.getElementById('home-weekend'); if(!box) return;
   const tok = ++weekendToken;
   const favClubs = clubs.filter(c=> favorites.has(c.id));
@@ -6495,6 +6553,204 @@ async function renderHomeWeekend(){
     </div>`;
   box.querySelectorAll('[data-wk]').forEach(el=> el.addEventListener('click', ev=>{ if(ev.target.closest('a')) return; const x = show[+el.dataset.wk]; openStanding(x.club, [x.e], entryTitle(x.e)); }));
   wkBind(box);
+}
+/* ---- Récap du week-end : carte sur l'accueil (samedi 18h → lundi soir) et page récap ----
+   Équipes prises en compte : les mêmes que « Le week-end club » (catégories ★ des clubs favoris,
+   sinon la première). Résultats lus dans le calendrier FFVolley de la poule (fonction next-match). */
+function isoOf(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+/* Vendredi → dimanche du week-end en cours (sam., dim., lun.) ou du dernier week-end. */
+function recapRange(){
+  const d = new Date(), dow = d.getDay();
+  const back = dow === 6 ? 1 : dow === 0 ? 2 : dow === 1 ? 3 : (dow + 2);   /* jours jusqu'au vendredi */
+  const fri = new Date(d); fri.setDate(d.getDate() - back);
+  const sun = new Date(fri); sun.setDate(fri.getDate() + 2);
+  return { from: isoOf(fri), to: isoOf(sun), sat: new Date(fri.getFullYear(), fri.getMonth(), fri.getDate() + 1) };
+}
+function recapCardTime(){ const d = new Date(), dow = d.getDay(); return (dow === 6 && d.getHours() >= 18) || dow === 0 || dow === 1; }
+function followedTeams(){
+  const out = [];
+  clubs.filter(c=> favorites.has(c.id)).forEach(club=>{
+    const ents = orderedEntries(club); if(!ents.length) return;
+    const favs = ents.filter(e=> isFavTeam(club.id, entryKey(e)));
+    (favs.length ? favs : ents.slice(0, 1)).forEach(e=> out.push({ club, e }));
+  });
+  return out;
+}
+function matchItem(club, e, m, own){
+  const home = own.has(m[3]), me = home ? m[3] : m[4], opp = home ? m[4] : m[3];
+  const num = /^\d+$/.test(m[6]) && /^\d+$/.test(m[7]);
+  const ours = num ? +(home ? m[6] : m[7]) : null, theirs = num ? +(home ? m[7] : m[6]) : null;
+  return { club, e, m, home, me, opp, ours, theirs, win: num ? ours > theirs : null, rank: teamRank(e, me) };
+}
+async function weekendResults(){
+  const favClubs = clubs.filter(c=> favorites.has(c.id)); if(!favClubs.length) return { items:[], next:[] };
+  await loadStandingsMany(favClubs);
+  const r = recapRange(), fol = followedTeams(), items = [], next = [];
+  await Promise.all(fol.map(async ({ club, e })=>{
+    const tm = await teamMatches(e);
+    tm.list.forEach(m=>{
+      if(m[1] >= r.from && m[1] <= r.to && m[6]) items.push(matchItem(club, e, m, tm.own));
+    });
+    const nx = tm.list.find(x=> !x[6] && x[1] > r.to);
+    if(nx) next.push({ club, e, m: nx, home: tm.own.has(nx[3]) });
+  }));
+  items.sort((a, b)=> (b.win === true) - (a.win === true) || (a.m[1] + a.m[2]).localeCompare(b.m[1] + b.m[2]));
+  next.sort((a, b)=> (a.m[1] + a.m[2]).localeCompare(b.m[1] + b.m[2]));
+  return { items, next };
+}
+function recapTally(items){
+  const w = items.filter(x=> x.win === true).length, l = items.filter(x=> x.win === false).length;
+  const p = [];
+  if(w) p.push(w + ' victoire' + (w > 1 ? 's' : ''));
+  if(l) p.push(l + ' défaite' + (l > 1 ? 's' : ''));
+  return p.join(', ') || items.length + ' match' + (items.length > 1 ? 's' : '');
+}
+function recapScore(x){ return x.ours == null ? 'Forfait' : x.ours + '-' + x.theirs; }
+function recapRow(x, i){
+  const oc = findTeamClub(x.opp, x.club);
+  return `<button class="wr-row" data-rc="${i}">${clubBadgeHTML(x.club, 34)}<span class="wr-mid"><b>${esc(x.club.name)} · ${esc(entryShort(x.e))}</b>
+    <span>${x.home ? 'contre' : 'à'} ${esc(oc ? oc.name : x.opp)}${x.rank ? ' · ' + esc(x.rank.split(' · ')[0]) : ''}</span></span>
+    <span class="wr-sc">${recapScore(x)}</span>${x.win == null ? '' : `<span class="wr-wl ${x.win ? 'w' : 'l'}">${x.win ? 'V' : 'D'}</span>`}</button>`;
+}
+let recapToken = 0;
+async function renderHomeRecap(force){
+  const box = document.getElementById('home-recap'); if(!box) return;
+  const tok = ++recapToken;
+  if(!force && !recapCardTime()){ box.innerHTML = ''; return; }
+  const { items } = await weekendResults();
+  if(tok !== recapToken) return;
+  if(!items.length){ box.innerHTML = ''; return; }
+  const show = items.slice(0, 4);
+  box.innerHTML = `<div class="wr-card">
+    <div class="wr-top"><div><span class="wr-k">Ton week-end volley</span><b class="wr-t">${esc(recapTally(items))}</b></div>
+      <span class="wr-n">${items.length} équipe${items.length > 1 ? 's' : ''}</span></div>
+    <div class="wr-list">${show.map(recapRow).join('')}</div>
+    <div class="wr-act"><button class="wr-share" id="wr-share"><i data-lucide="share-2" width="15" height="15"></i>Partager</button>
+      <button class="wr-more" id="wr-more">Voir le récap</button></div></div>`;
+  box.querySelectorAll('[data-rc]').forEach(b=> b.addEventListener('click', ()=>{ const x = show[+b.dataset.rc]; openStanding(x.club, [x.e], entryTitle(x.e)); }));
+  box.querySelector('#wr-share').addEventListener('click', ()=> openScoreImage(items[0]));
+  box.querySelector('#wr-more').addEventListener('click', ()=> openRecapPage());
+  refreshIcons();
+}
+async function openRecapPage(){
+  const r = recapRange();
+  const title = 'Week-end du ' + r.sat.toLocaleDateString(LOCALE, { day:'numeric', month:'long' });
+  showClubPanel(`<div class="cp-head"><div style="min-width:0"><div class="cp-title">Ton récap</div><div class="cp-sub">${esc(title)}</div></div></div><div class="home-empty">Chargement des résultats…</div>`);
+  trackEvent('recap_open');
+  const { items, next } = await weekendResults();
+  if(!items.length){
+    showClubPanel(`<div class="cp-head"><div style="min-width:0"><div class="cp-title">Ton récap</div><div class="cp-sub">${esc(title)}</div></div></div>
+      <div class="home-empty"><b>Pas de résultat ce week-end</b>${favorites.size ? 'Aucun match joué par tes équipes suivies, ou la FFVolley n’a pas encore publié les scores.' : 'Ajoute tes clubs en favori avec ★ pour retrouver ici leurs résultats.'}</div>`);
+    return;
+  }
+  const h = items[0], hc = findTeamClub(h.opp, h.club);
+  const sets = h.m[8] ? h.m[8].split(/,\s*/).map(s=>{ const [a, b] = s.split(':'); return h.home ? a + '-' + b : b + '-' + a; }).join(' · ') : '';
+  const side = (c, n, me)=> `<div class="rp-team ${me ? 'me' : ''}">${clubBadgeHTML(c || { name:n, couleurs:'' }, 56)}<span>${esc(c ? c.name : n)}</span></div>`;
+  showClubPanel(`<div class="cp-head"><div style="min-width:0"><div class="cp-title">Ton récap</div><div class="cp-sub">${esc(title)} · ${esc(recapTally(items))}</div></div></div>
+    <div class="rp-hero">
+      <div class="rp-cat">${esc(h.club.name)} · ${esc(entryTitle(h.e))}${h.rank ? `<span>${esc(h.rank)}</span>` : ''}</div>
+      <div class="rp-vs">${side(h.club, h.me, true)}<div class="rp-sc ${h.win == null ? '' : h.win ? 'w' : 'l'}">${h.ours == null ? 'Forfait' : h.ours + ' – ' + h.theirs}${sets ? `<small>${esc(sets)}</small>` : ''}</div>${side(hc, h.opp, false)}</div>
+      <button class="rp-share" data-sh="0"><i data-lucide="share-2" width="15" height="15"></i>Partager ce score</button>
+    </div>
+    ${items.length > 1 ? `<div class="wr-list rp-list">${items.slice(1).map((x, i)=> recapRow(x, i + 1).replace('</button>', `<span class="rp-shb" data-sh="${i + 1}" role="button" tabindex="0" aria-label="Partager ce score"><i data-lucide="share-2" width="15" height="15"></i></span></button>`)).join('')}</div>` : ''}
+    ${next.length ? `<div class="rp-next"><span>Week-end prochain</span>${next.slice(0, 3).map(n=>{ const opp = n.home ? n.m[4] : n.m[3], oc = findTeamClub(opp, n.club);
+      return `<b>${esc(n.club.name)} ${n.home ? 'reçoit' : 'va à'} ${esc(oc ? oc.name : opp)}, ${esc(matchDay(n.m, { weekday:'short', day:'numeric', month:'short' }))}${n.m[2] ? ' · ' + esc(matchHour(n.m)) : ''}</b>`; }).join('')}</div>` : ''}`);
+  const body = document.getElementById('rank-body');
+  body.querySelectorAll('[data-sh]').forEach(b=> b.addEventListener('click', ev=>{ ev.stopPropagation(); openScoreImage(items[+b.dataset.sh]); }));
+  body.querySelectorAll('.rp-list [data-rc]').forEach(b=> b.addEventListener('click', ()=>{ const x = items[+b.dataset.rc]; openStanding(x.club, [x.e], entryTitle(x.e), ()=> openRecapPage()); }));
+}
+
+/* ---- Image de score à partager (style « ticket », 1080×1920, format story) ---- */
+function loadImg(src){
+  return new Promise(res=>{ if(!src){ res(null); return; }
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    const t = setTimeout(()=> res(null), 4000);
+    im.onload = ()=>{ clearTimeout(t); res(im); }; im.onerror = ()=>{ clearTimeout(t); res(null); }; im.src = src; });
+}
+function rrect(cx, x, y, w, h, r){ cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
+function fitText(cx, t, max, size, weight){
+  let s = size; do{ cx.font = `${weight} ${s}px Archivo, sans-serif`; s -= 2; }while(cx.measureText(t).width > max && s > 20);
+  if(cx.measureText(t).width <= max) return t;
+  while(t.length > 3 && cx.measureText(t + '…').width > max) t = t.slice(0, -1);
+  return t + '…';
+}
+function drawLogo(cx, im, club, name, x, y, s){
+  if(im){
+    const r = Math.min(s / im.width, s / im.height), w = im.width * r, h = im.height * r;
+    try{ cx.drawImage(im, x + (s - w) / 2, y + (s - h) / 2, w, h); return; }catch(e){}
+  }
+  const cols = parseClubColors(club && club.couleurs) || [];
+  rrect(cx, x, y, s, s, s * .24); cx.fillStyle = cols[0] || '#1F3D63'; cx.fill();
+  cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.font = `900 ${Math.round(s * .36)}px Archivo, sans-serif`; cx.fillText(clubInitials(club ? club.name : name), x + s / 2, y + s / 2 + 2);
+  cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+}
+async function drawScoreImage(x){
+  try{ await document.fonts.load('900 60px Archivo'); await document.fonts.load('700 30px Archivo'); }catch(e){}
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d'), m = x.m;
+  const hc = x.home ? x.club : findTeamClub(m[3], x.club), ac = x.home ? findTeamClub(m[4], x.club) : x.club;
+  const [hi, ai, vs] = await Promise.all([loadImg(hc && hc.logo), loadImg(ac && ac.logo), loadImg('icons/icon-192.png')]);
+  cx.fillStyle = '#F5F1E7'; cx.fillRect(0, 0, W, H);
+  const X = 76, CW = W - 2 * X, OY = 90, CY = 420 + OY, CH = 1000;
+  cx.save(); cx.shadowColor = 'rgba(24,43,46,.16)'; cx.shadowBlur = 60; cx.shadowOffsetY = 24;
+  rrect(cx, X, CY, CW, CH, 64); cx.fillStyle = '#fff'; cx.fill(); cx.restore();
+  cx.save(); rrect(cx, X, CY, CW, CH, 64); cx.clip();
+  cx.fillStyle = '#1F3D63'; cx.fillRect(X, CY, CW, 190); cx.restore();
+  cx.fillStyle = '#AFC2D8'; cx.font = '700 30px Archivo, sans-serif';
+  cx.fillText(('Résultat · ' + entryShort(x.e)).toUpperCase().split('').join(String.fromCharCode(8202)), X + 58, CY + 80);
+  cx.fillStyle = '#fff'; cx.font = '800 44px Archivo, sans-serif';
+  cx.fillText(matchDay(m, { weekday:'long', day:'numeric', month:'long' }), X + 58, CY + 138);
+  if(vs){ cx.save(); rrect(cx, X + CW - 58 - 96, CY + 47, 96, 96, 24); cx.clip(); cx.drawImage(vs, X + CW - 58 - 96, CY + 47, 96, 96); cx.restore(); }
+  const num = /^\d+$/.test(m[6]) && /^\d+$/.test(m[7]), hs = num ? +m[6] : null, as = num ? +m[7] : null;
+  const row = (im, club, name, sets, y, winner)=>{
+    drawLogo(cx, im, club, name, X + 58, y, 210);
+    cx.fillStyle = winner ? '#182B2E' : '#5E6E71';
+    const t = fitText(cx, club ? club.name : name, CW - 58 - 210 - 40 - 190, 56, winner ? 900 : 700);
+    cx.fillText(t, X + 58 + 210 + 40, y + 124);
+    cx.font = '900 150px Archivo, sans-serif'; cx.textAlign = 'right';
+    cx.fillStyle = winner ? '#1B8A7E' : '#7D878A'; cx.fillText(sets == null ? 'F' : String(sets), X + CW - 58, y + 160);
+    cx.textAlign = 'left';
+  };
+  row(hi, hc, m[3], hs, CY + 250, num ? hs > as : false);
+  row(ai, ac, m[4], as, CY + 510, num ? as > hs : false);
+  cx.strokeStyle = '#E3DDCE'; cx.lineWidth = 5; cx.setLineDash([18, 14]);
+  cx.beginPath(); cx.moveTo(X + 46, CY + 790); cx.lineTo(X + CW - 46, CY + 790); cx.stroke(); cx.setLineDash([]);
+  const sets = (m[8] || '').split(/,\s*/).filter(Boolean).slice(0, 5);
+  if(sets.length){
+    const cw = (CW - 92) / sets.length;
+    sets.forEach((s, i)=>{
+      const [a, b] = s.split(':'), cxm = X + 46 + cw * (i + .5);
+      cx.textAlign = 'center'; cx.fillStyle = '#5E6E71'; cx.font = '700 28px Archivo, sans-serif'; cx.fillText('SET ' + (i + 1), cxm, CY + 868);
+      cx.fillStyle = (+a > +b) === (num && hs > as) ? '#182B2E' : '#7D878A'; cx.font = '900 46px Archivo, sans-serif'; cx.fillText(a + '-' + b, cxm, CY + 930);
+    });
+    cx.textAlign = 'left';
+  }else{ cx.textAlign = 'center'; cx.fillStyle = '#5E6E71'; cx.font = '700 34px Archivo, sans-serif'; cx.fillText(num ? 'Score final' : 'Match gagné par forfait', W / 2, CY + 905); cx.textAlign = 'left'; }
+  cx.font = '800 40px Archivo, sans-serif'; cx.fillStyle = '#1B8A7E';
+  if(x.rank) cx.fillText(fitText(cx, x.rank.replace(' · ', ' du classement · '), CW - 360, 40, 800), X + 8, CY + CH + 96);
+  cx.fillStyle = '#182B2E'; cx.font = '900 44px Archivo, sans-serif'; cx.textAlign = 'right'; cx.fillText('volleyspot.fr', X + CW - 8, CY + CH + 96); cx.textAlign = 'left';
+  cx.fillStyle = '#182B2E'; cx.font = '900 76px Archivo, sans-serif';
+  const head = num ? ((x.win ? 'Victoire' : 'Défaite') + ' ' + recapScore(x).replace('-', '–')) : 'Résultat';
+  cx.fillText(fitText(cx, head, CW, 76, 900), X + 8, 300 + OY);
+  cx.fillStyle = '#5E6E71'; cx.font = '700 38px Archivo, sans-serif';
+  cx.fillText(fitText(cx, x.club.name + ' · ' + entryTitle(x.e), CW, 38, 700), X + 8, 360 + OY);
+  return new Promise(res=> cv.toBlob(b=> res({ blob: b, url: cv.toDataURL('image/png') }), 'image/png'));
+}
+async function openScoreImage(x){
+  if(!x) return;
+  showClubPanel(`<div class="cp-head"><div style="min-width:0"><div class="cp-title">Partager le score</div><div class="cp-sub">Image au format story</div></div></div><div class="home-empty">Création de l’image…</div>`);
+  trackEvent('score_img');
+  const { blob, url } = await drawScoreImage(x);
+  const name = 'volleyspot-' + norm(x.club.name).replace(/[^a-z0-9]+/g, '-') + '-' + x.m[1] + '.png';
+  const file = new File([blob], name, { type: 'image/png' });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files:[file] }));
+  showClubPanel(`<div class="cp-head"><div style="min-width:0"><div class="cp-title">Partager le score</div><div class="cp-sub">Image au format story · ${esc(x.club.name)}</div></div></div>
+    <img class="si-prev" src="${url}" alt="Image du score ${esc(x.me)} ${esc(recapScore(x))} ${esc(x.opp)}">
+    <div class="si-act">${canShare ? `<button class="wr-share" id="si-share"><i data-lucide="share-2" width="16" height="16"></i>Partager</button>` : ''}
+      <a class="${canShare ? 'wr-more' : 'wr-share'}" id="si-dl" href="${url}" download="${esc(name)}"><i data-lucide="download" width="16" height="16"></i>Enregistrer</a></div>`);
+  const sh = document.getElementById('si-share');
+  if(sh) sh.addEventListener('click', async ()=>{ try{ await navigator.share({ files:[file], text: 'volleyspot.fr' }); trackEvent('score_share'); }catch(e){} });
+  document.getElementById('si-dl').addEventListener('click', ()=> trackEvent('score_dl'));
 }
 function closeStanding(){ document.getElementById('rank-backdrop').classList.remove('show'); }
 document.getElementById('rank-backdrop').addEventListener('click', e=>{ if(e.target.id === 'rank-backdrop') closeStanding(); });
@@ -6668,6 +6924,7 @@ function matchCardBody(club, e, tm, idx){
     <div class="mc-teams">${clubBadgeHTML(club, 26)}${mid}${clubBadgeHTML(oc || { name:opp, couleurs:'' }, 26)}<span class="mc-opp">${esc(opp)}${rk ? ` · <b>${rk.split(' · ')[0]}</b>` : ''}</span></div>
     ${played && m[8] ? `<div class="mc-sets">${esc(m[8])}</div>` : ''}
     ${pl ? `<a class="mc-gym" href="${pl.url}" target="_blank" rel="noopener"><i data-lucide="navigation" width="13" height="13"></i>${esc(pl.label)}</a>` : ''}
+    ${played ? `<button type="button" class="mc-cal mc-share" data-code="${esc(m[0])}"><i data-lucide="share-2" width="13" height="13"></i>Partager ce score</button>` : ''}
     ${!played ? `<button type="button" class="mc-cal" data-code="${esc(m[0])}" data-loc="${esc(pl ? pl.label : '')}"><i data-lucide="calendar-plus" width="13" height="13"></i>Ajouter à mon agenda</button>` : ''}`;
 }
 async function openClubMatches(club){
@@ -6683,8 +6940,11 @@ async function openClubMatches(club){
         <span class="mc-grip" aria-label="Déplacer"><i data-lucide="grip-vertical" width="18" height="18"></i></span></div>`; }).join('')}</div>
       <a class="rk-link" href="${ffvResultsUrl(club.id, false)}" target="_blank" rel="noopener">Tous les matchs sur le site de la FFVolley <i data-lucide="external-link" width="13" height="13" style="vertical-align:-2px"></i></a>`);
   const list = document.querySelector('#rank-body .mc-list');
-  list.addEventListener('click', ev=>{ const b = ev.target.closest('.mc-cal'); if(!b) return; ev.stopPropagation();
-    const card = b.closest('.mc-card'), e = ents.find(x=> entryKey(x) === card.dataset.key); if(e) addMatchToCalendar(e, [b.dataset.code], b.dataset.loc); });
+  list.addEventListener('click', async ev=>{ const b = ev.target.closest('.mc-cal'); if(!b) return; ev.stopPropagation();
+    const card = b.closest('.mc-card'), e = ents.find(x=> entryKey(x) === card.dataset.key); if(!e) return;
+    if(!b.classList.contains('mc-share')){ addMatchToCalendar(e, [b.dataset.code], b.dataset.loc); return; }
+    const tm = await teamMatches(e), m = tm.list.find(x=> x[0] === b.dataset.code); if(!m) return;
+    openScoreImage(matchItem(club, e, m, tm.own)); });
   const saveOrder = ()=>{ teamPrefs(club.id).order = [...list.querySelectorAll('.mc-card')].map(c=> c.dataset.key); saveClubTeams(); };
   list.querySelectorAll('.mc-card').forEach(card=>{
     const e = ents.find(x=> entryKey(x) === card.dataset.key);
@@ -7047,6 +7307,15 @@ document.getElementById('youth-backdrop').addEventListener('click', e=>{ if(e.ta
     };
     go();
   }, 500);
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
+})();
+(function openRecapFromUrl(){
+  let q = null; try{ q = new URLSearchParams(location.search); }catch(e){}
+  if(!q || !q.has('recap')) return;
+  hideLandingScreen();
+  let tries = 0;
+  const go = ()=>{ if(!favorites.size && ++tries < 10){ setTimeout(go, 400); return; } openRecapPage(); };
+  setTimeout(go, 500);
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
 })();
 (function openFromAlertUrl(){
