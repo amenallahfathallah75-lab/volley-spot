@@ -1481,8 +1481,9 @@
         <div class="settings-item" id="account-delete" style="cursor:pointer;color:var(--danger);"><div class="left"><i data-lucide="trash-2" width="17" height="17"></i> Supprimer mon compte</div></div>
       </div>
       <div class="settings-item"><div class="left"><i data-lucide="moon" width="17" height="17"></i> Apparence</div><div class="theme-seg" id="theme-seg"><button data-t="auto">Auto</button><button data-t="light">Clair</button><button data-t="dark">Sombre</button></div></div>
+      <div class="settings-item"><div class="left"><i data-lucide="languages" width="17" height="17"></i> Langue</div><div class="theme-seg" id="lang-seg" data-no-tr><button data-l="fr">FR</button><button data-l="en">EN</button></div></div>
       <div class="settings-item" id="open-push" style="cursor:pointer;"><div class="left"><i data-lucide="bell" width="17" height="17"></i> Notifications de match</div><span id="push-count" style="color:var(--text-mid);font-size:12.5px;font-weight:600;"></span></div>
-      <div id="admin-panel"></div>
+      <div id="admin-panel" data-no-tr></div>
       <div class="settings-item" id="open-legal" style="cursor:pointer;"><div class="left"><i data-lucide="shield" width="17" height="17"></i> Confidentialité & mentions légales</div><i data-lucide="chevron-right" width="17" height="17" style="color:var(--text-low)"></i></div>
       <div class="settings-item" id="open-cgu" style="cursor:pointer;"><div class="left"><i data-lucide="file-text" width="17" height="17"></i> Conditions d'utilisation</div><i data-lucide="chevron-right" width="17" height="17" style="color:var(--text-low)"></i></div>
       <a class="settings-item" id="open-support" style="text-decoration:none;"><div class="left"><i data-lucide="help-circle" width="17" height="17"></i> Aide & signalement</div><i data-lucide="chevron-right" width="17" height="17" style="color:var(--text-low)"></i></a>
@@ -1705,6 +1706,182 @@
 
 </div>
 
+<script>
+/* ===================== LANGUE (FR / EN) =====================
+   L'appli est écrite en français. En anglais, une couche de traduction remplace à l'affichage les
+   textes connus (dictionnaire EN ci-dessous + quelques formes à variables) : textes, placeholders,
+   aria-label et title. Les noms de clubs, gymnases et contenus des utilisateurs ne sont pas touchés.
+   L'administration reste en français. Choix dans Profil → Langue (vs_lang), sinon langue du téléphone. */
+const LANG = (()=>{ let v = ''; try{ v = localStorage.getItem('vs_lang') || ''; }catch(e){}
+  if(v === 'fr' || v === 'en') return v;
+  return /^fr\b/i.test(navigator.language || 'fr') ? 'fr' : 'en'; })();
+const LOCALE = LANG === 'en' ? 'en-GB' : 'fr-FR';
+const EN = {
+  'Fermer':'Close','Ville':'City','Département':'Department','Valider':'Confirm','Chargement…':'Loading…','Favoris':'Favourites','Itinéraire':'Directions',
+  'Jouer en':'Play in','Clubs':'Clubs','Carte':'Map','Tournois':'Tournaments','Jeunes':'Youth','Genre':'Gender','Ajouter une photo':'Add a photo','Retirer':'Remove',
+  'Matchs':'Matches','Catégories':'Categories','Recrute':'Recruiting','Essai gratuit':'Free trial','Refuser':'Decline','Voir sur le site de la FFVolley':'See on the FFVolley website',
+  'Recrutement':'Recruitment','Ajouter un terrain':'Add a court','Profil':'Profile','Confidentialité & mentions légales':'Privacy & legal notice','À propos de VolleySpot':'About VolleySpot',
+  'Prénom':'First name','Email':'Email','Code reçu par e-mail':'Code received by email','Proposer une session':'Suggest a session','Ajouter':'Add','Espace clubs':'Club area',
+  'Modifier':'Edit','Adresse':'Address','Enregistrer':'Save','Nom du club':'Club name','Code postal':'Postcode','Gymnases':'Gyms','Partager':'Share','Section loisir':'Recreational section',
+  'Chargement des matchs…':'Loading matches…','Accès':'Access','Voir le club':'See the club','Supprimer':'Delete','Ajouter à mon agenda':'Add to my calendar','Club':'Club','Retour':'Back',
+  'Ton message':'Your message','Classements':'Standings','Fiche':'Profile','Voir le terrain':'See the court','Match précédent':'Previous match','Match suivant':'Next match',
+  'Géolocalisation indisponible':'Location unavailable','Lien copié dans le presse-papiers':'Link copied to clipboard','Partage indisponible sur cet appareil':'Sharing is not available on this device',
+  'Envoi de la photo…':'Uploading photo…','Notifications refusées par le navigateur':'Notifications blocked by the browser','Lien copié':'Link copied','Envoi impossible, réessaie':'Could not send, try again',
+  "Qu'est-ce que tu veux faire aujourd'hui ?":'What do you want to do today?','Je cherche':"I'm looking for",'un club':'a club','un terrain':'a court','Afficher la carte':'Show the map',
+  'Annuaire des clubs par département':'Club directory by department','Bonjour !':'Hello!','Clubs et terrains près de chez toi':'Clubs and courts near you','Installe VolleySpot':'Install VolleySpot',
+  "Sur ton écran d'accueil, en un geste, et tu restes connecté.":'On your home screen in one tap, and you stay signed in.','Installer':'Install','Vous gérez un club ?':'Do you run a club?',
+  'Tous':'All','Toutes':'All','🏐 Club':'🏐 Club','🏖️ Beach':'🏖️ Beach','🌿 Green':'🌿 Green','🏙️ Street':'🏙️ Street','Localisation des terrains et clubs…':'Locating courts and clubs…',
+  'Annuaire des Clubs':'Club directory','Clubs FFVolley de toute la France · trouve ton équipe.':'FFVolley clubs all over France · find your team.','Chercher un club ou une catégorie':'Search a club or a category',
+  'Clubs près de moi':'Clubs near me','Contribue à la carte en 30 secondes.':'Add to the map in 30 seconds.','Nom du lieu':'Place name','Position':'Location','Détecter ma position GPS':'Use my GPS location',
+  'Type de surface':'Surface','🏖️ Sable':'🏖️ Sand','🌿 Herbe':'🌿 Grass','🏢 Gymnase':'🏢 Gym','Filet présent':'Net available','Éclairage nocturne':'Night lighting','Photo':'Photo','Publier le terrain':'Publish the court',
+  'Tes clubs et terrains enregistrés.':'Your saved clubs and courts.','Profil non créé':'No profile yet','Connecte-toi pour signaler ta présence et discuter':'Sign in to check in and chat',
+  'Se connecter / créer un compte':'Sign in / create an account','Ajoutés':'Added','Se déconnecter':'Sign out','Supprimer mon compte':'Delete my account','Apparence':'Appearance','Auto':'Auto','Clair':'Light','Sombre':'Dark',
+  'Langue':'Language','Notifications de match':'Match notifications',"Conditions d'utilisation":'Terms of use','Aide & signalement':'Help & report','Niveaux de jeu':'Levels of play',
+  'Du plus local au plus haut niveau national.':'From local leagues up to the top national level.','Connexion':'Sign in','Continuer avec Google':'Continue with Google','ou avec ton e-mail':'or with your email',
+  "J'ai au moins 15 ans et j'accepte les":'I am at least 15 and I accept the',"conditions d'utilisation":'terms of use','politique de confidentialité':'privacy policy','Fiche du club':'Club profile','Volley jeunes':'Youth volleyball',
+  'Sur ce spot':'At this spot','Date':'Date','Heure':'Time','Créer la session':'Create the session','Choisis une région':'Choose a region','Autour de moi':'Around me','Choisis un département':'Choose a department',
+  'Discussion':'Chat','Visible par tous les joueurs de ce spot':'Visible to all players at this spot','Départementale':'Departmental','Régional 2':'Regional 2','Régional 1':'Regional 1','Pré-Nationale':'Pre-National',
+  'Nationale 3':'National 3','Nationale 2':'National 2','Élite':'Elite','Professionnel':'Professional','Favoris sauvegardés sur ton compte':'Favourites saved to your account',
+  'Tu les retrouves sur tous tes appareils.':'You get them on all your devices.','Favoris enregistrés sur ce téléphone':'Favourites saved on this phone','Connecte-toi pour ne pas les perdre.':"Sign in so you don't lose them.",
+  'Se connecter':'Sign in','Nom':'Name','Type de terrain':'Court type','Annuler':'Cancel','Filet':'Net','Éclairage':'Lighting','Catégorie non renseignée':'Category not provided','Infos pratiques':'Practical info',
+  'Clubs et matchs de la salle':'Clubs and matches at this gym','Météo Live':'Live weather','Chargement des données Open-Meteo…':'Loading Open-Meteo data…','Check-in Live':'Live check-in','Je suis là':"I'm here",
+  'Vous êtes combien ?':'How many of you?','Discuter avec les joueurs présents':'Chat with players here','Sessions à venir':'Upcoming sessions','Connexion réussie':'Signed in',
+  "Aucune session programmée pour l'instant.":'No session planned yet.',"Personne n'a encore écrit ici.":'Nobody has written here yet.','Sois le premier à dire bonjour 👋':'Be the first to say hi 👋',
+  'Signaler':'Report','Température':'Temperature','Vent':'Wind','Transports à proximité':'Nearby public transport','Recherche des stations…':'Looking for stations…',
+  "Touche un niveau pour voir le classement de l'équipe":"Tap a level to see the team's standings",'Ne plus afficher':"Don't show again",'Compris':'Got it','Aucun club trouvé':'No club found',
+  'Essaie un autre filtre ou une autre catégorie.':'Try another filter or category.','Voir sur la carte':'See on the map','Contacter le club':'Contact the club','Voir la fiche FFVolley':'See the FFVolley profile',
+  'Équipes':'Teams','Infos':'Info','Me prévenir des matchs':'Notify me about matches','Notifications activées':'Notifications on','Catégories non renseignées.':'Categories not provided.',
+  'Tous les classements sur le site de la FFVolley':'All standings on the FFVolley website','· salle principale':'· main gym','La salle':'Gym','Y aller':'Go','Gymnase non renseigné.':'Gym not provided.',
+  'Infos club':'Club info','Une info erronée ? Vous êtes ce club ? Demander une correction ou un retrait':'Wrong info? Are you this club? Ask for a correction or removal','Classement':'Standings','Vérifié':'Verified',
+  'Fiche vérifiée · infos données par le club':'Verified profile · info from the club','Entraînements':'Training','Club affilié FFVolley':'FFVolley-affiliated club','Écrire au club':'Email the club','Appeler le club':'Call the club',
+  'Matchs sur le site FFVolley':'Matches on the FFVolley website','Calendrier et scores officiels':'Official schedule and scores','Fiche FFVolley':'FFVolley profile','Page officielle du club':"Club's official page",
+  'Vous gérez ce club ? Complétez sa fiche gratuitement':'Do you run this club? Complete its profile for free','Logo, horaires, tarifs, recrutement : les joueurs vous trouvent plus facilement.':'Logo, schedule, prices, recruitment: players find you more easily.',
+  'Le week-end club':'Club weekend','Pas encore de matchs':'No matches yet','Pas de match prévu':'No match scheduled','Aucun match à venir pour tes équipes suivies.':'No upcoming match for the teams you follow.',
+  'Aucun match à venir publié par la FFVolley pour le moment.':'No upcoming match published by FFVolley yet.','Calendrier du club sur le site de la FFVolley':"Club's schedule on the FFVolley website",'Voir tous les matchs':'See all matches',
+  'Seniors':'Seniors','iPhone, iPad, Mac ou Outlook':'iPhone, iPad, Mac or Outlook','Google Agenda (Android)':'Google Calendar (Android)','Copier le lien du calendrier':'Copy the calendar link',
+  'Tous les matchs dans ton agenda':'All matches in your calendar','Tous les matchs dans mon agenda':'All matches in my calendar','Calendrier pas encore publié par la FFVolley.':'Schedule not yet published by FFVolley.',
+  'Tous les matchs sur le site de la FFVolley':'All matches on the FFVolley website','Recherche du prochain match…':'Looking for the next match…','Clubs qui y jouent':'Clubs playing here',
+  "Aucun club de l'annuaire n'indique cette salle.":'No club in the directory lists this gym.','Matchs à domicile · 7 prochains jours':'Home matches · next 7 days','Recherche des matchs…':'Looking for matches…',
+  'Pas de match à domicile prévu cette semaine pour ces clubs.':'No home match planned this week for these clubs.','Matchs indisponibles pour le moment.':'Matches unavailable right now.','Dans cette salle':'At this gym',
+  'Salle non précisée':'Gym not specified','Voir toutes les catégories':'See all categories','École de volley':'Volleyball school','Voir plus de clubs':'See more clubs','Âge':'Age',
+  'Près de moi':'Near me','Pas encore de favoris':'No favourites yet','Enregistre tes clubs et terrains préférés avec le ★ pour les retrouver ici.':'Save your favourite clubs and courts with ★ to find them here.',
+  'Maintiens la poignée et fais glisser pour ranger tes favoris.':'Hold the handle and drag to reorder your favourites.','Ta photo est visible par les autres joueurs.':'Your photo is visible to other players.',
+  'Changer la photo':'Change photo','Retirer la photo':'Remove photo','Voir tous les résultats dans la liste':'See all results in the list','Accueil':'Home','Mon compte':'My account',
+  'Rechercher un terrain, un club ou une ville':'Search a court, a club or a city','Terrain, club, gymnase, ville…':'Court, club, gym, city…','Me localiser sur la carte':'Show my location on the map',
+  'Filtrer par région ou département':'Filter by region or department','Afficher les transports en commun':'Show public transport','Centrer la carte sur ma position':'Center the map on my location',
+  'Rechercher un club, une ville ou une catégorie':'Search a club, a city or a category','Nom, ville ou catégorie (ex : Nantes, N3M)…':'Name, city or category (e.g. Nantes, N3M)…',
+  'Ton prénom':'Your first name','Adresse e-mail':'Email address','Écrire un message…':'Write a message…','Envoyer le message':'Send message','Navigation principale':'Main navigation','Mon profil':'My profile',
+  'Ville, club, département…':'City, club, department…','Rechercher un tournoi':'Search a tournament','Tournois à venir':'Upcoming tournaments','Infos et inscription':'Info and registration','Organisé par':'Organised by',
+  'Mes annonces':'My ads','Publier une annonce':'Post an ad','Clubs qui cherchent':'Clubs looking','Joueurs qui cherchent':'Players looking','Clubs qui recrutent':'Clubs recruiting','Toute la France':'All of France',
+  'Masculin':'Men','Féminin':'Women','Mixte':'Mixed','Répondre':'Reply','Voir la fiche':'See profile','Publie la première annonce !':'Post the first ad!','Mon club cherche':'My club is looking',
+  'Je cherche une équipe':"I'm looking for a team",'Poste ou profil recherché':'Position or profile wanted','Ton poste et ton niveau':'Your position and level','Niveau':'Level','Ton annonce':'Your ad',
+  'Envoyer pour validation':'Send for review','Comment te recontacter':'How to contact you','Envoyer':'Send','Pas encore de réponse.':'No reply yet.','Loisir':'Recreational',
+  'Être prévenu des matchs':'Get match alerts','La veille à 18h et le score final.':'The day before at 6pm, and the final score.','Ne plus proposer':"Don't ask again",'Plus tard':'Later','Me prévenir':'Notify me',
+  'Rappel la veille (18h)':'Reminder the day before (6pm)','Score final':'Final score','Équipes suivies':'Followed teams','Tout le club':'Whole club','Photos':'Photos',
+  'Ajouté aux favoris':'Added to favourites','Retiré des favoris':'Removed from favourites','Club mis à jour':'Club updated','Prochain match':'Next match','Match à venir':'Upcoming match',
+  'Dernier match':'Last match','Résultat':'Result','Score à venir':'Score to come','Match joué':'Played','VS':'VS','Recherche…':'Searching…','Tous les clubs':'All clubs',
+  "Ajouter aux favoris":"Add to favourites",
+  "Retirer des favoris":"Remove from favourites",
+  "Ajoutez gratuitement votre logo, vos horaires et vos tarifs pour attirer de nouveaux joueurs.":"Add your logo, schedule and prices for free to attract new players.",
+  "Aucun club favori pour l’instant":"No favourite club yet",
+  "Changer la photo de profil":"Change profile photo",
+  "Chargement de la carte…":"Loading the map…",
+  "Connexion sans mot de passe : tu reçois un code par e-mail. Ton prénom est visible des autres joueurs, ton email ne l’est jamais.":"Passwordless sign-in: you get a code by email. Other players see your first name, never your email.",
+  "Date de la session":"Session date",
+  "Heure de la session":"Session time",
+  "Désactivées":"Off",
+  "Fermer le chat":"Close chat",
+  "Masquer":"Hide",
+  "Mes clubs & lieux favoris":"My favourite clubs & places",
+  "Non renseigné":"Not provided",
+  "Nécessaire pour signaler ta présence ou discuter avec les autres joueurs.":"Needed to check in or chat with other players.",
+  "Ouvre la fiche de ton club et touche l’étoile ☆ : tu retrouveras ici ses matchs et ses classements en un clic.":"Open your club's profile and tap the star ☆: its matches and standings will be here in one tap.",
+  "Recevoir mon code de connexion":"Send me a sign-in code",
+  "Retour à l’accueil":"Back to home",
+  "Trouver mon club":"Find my club",
+  "Voir les autres choix":"See other options",
+  "Clubs favoris":"Favourite clubs",
+  "Lieux favoris":"Favourite places",
+  "ex : Montpellier":"e.g. Montpellier",
+  "ex : Terrain de la plage municipale":"e.g. Town beach court",
+  "toi@exemple.com":"you@example.com",
+  "Volley jeunes":"Youth volleyball",
+  "Accueil VolleySpot":"VolleySpot home",
+  'Triés par distance ✕':'Sorted by distance ✕',
+  "Appeler":"Call",
+  "Départemental":"Departmental",
+  "Favori":"Favourite",
+  "Fermer la fiche":"Close profile",
+  "Filles":"Girls",
+  "Garçons":"Boys",
+  "Écrire":"Email",
+  "et la":"and the",
+  "Équipes engagées en championnat FFVolley. M13 = moins de 13 ans, M15 = moins de 15 ans…":"Teams entered in FFVolley leagues. M13 = under 13, M15 = under 15…",
+  "Équipes masculines et féminines":"Men's and women's teams",
+  "Équipes jeunes":"Youth teams",
+  "Équipes seniors":"Senior teams",
+  "Itinéraire":"Directions",
+  'Ouvre le fichier pour l\'ajouter à ton agenda':'Open the file to add it to your calendar','Langue / Language':'Language',
+};
+const ORD = n=> { n = +n; const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const EN_RX = [
+  [/^(\d+) clubs? sur (\d+)$/, (m, a, b)=> `${a} of ${b} clubs`],
+  [/^Dép\. (.+)$/, (m, a)=> `Dept. ${a}`],
+  [/^(\d+)(?:er|e) · (\d+) pts?$/, (m, a, b)=> `${ORD(a)} · ${b} pts`],
+  [/^(\d+) équipes? · classement actuel$/i, (m, a)=> `${a} team${a > 1 ? 's' : ''} · current standings`],
+  [/^(\d+) gymnases?$/, (m, a)=> `${a} gym${a > 1 ? 's' : ''}`],
+  [/^à (.+) km$/, (m, a)=> `${a} km away`],
+  [/^(\d+) clubs? à moins de (\d+) km/, (m, a, b)=> `${a} club${a > 1 ? 's' : ''} within ${b} km`],
+  [/^Matchs · (.+)$/, (m, a)=> `Matches · ${a}`],
+  [/^Classements · (.+)$/, (m, a)=> `Standings · ${a}`],
+  [/^Être prévenu des matchs de (.+) \?$/, (m, a)=> `Get match alerts for ${a}?`],
+  [/^Notifications activées pour (.+)$/, (m, a)=> `Notifications on for ${a}`],
+  [/^(Prochain match|Match à venir|Dernier match|Résultat|Score à venir|Match joué) · (domicile|extérieur)$/, (m, a, b)=> `${EN[a] || a} · ${b === 'domicile' ? 'home' : 'away'}`],
+  [/^Évolue au (.+)$/, (m, a)=> `Plays at ${a}`],
+  [/^\(\+(\d+) autres? salles?\)$/, (m, a)=> `(+${a} other gym${a > 1 ? 's' : ''})`],
+  [/^Afficher plus de clubs \((\d+) restants?\)$/, (m, a)=> `Show more clubs (${a} left)`],
+  [/^(\d+) clubs FFVolley · (\d+) départements · trouve ton équipe\.$/, (m, a, b)=> `${a} FFVolley clubs · ${b} departments · find your team.`],
+  [/^Les clubs les plus proches de toi en premier · (\d+) clubs?$/, (m, a)=> `Closest clubs first · ${a} club${a > 1 ? 's' : ''}`],
+  [/^(\d+) terrains?$/, (m, a)=> `${a} court${a > 1 ? 's' : ''}`],
+  [/^Équipes jeunes (\d{4}\/\d{4})$/, (m, a)=> `Youth teams ${a}`],
+  [/^N° (\S+) · Dép\. (.+)$/, (m, a, b)=> `No. ${a} · Dept. ${b}`],
+  [/^(.+) · (Masculin|Féminin|Mixte)$/, (m, a, b)=> `${a} · ${EN[b]}`],
+  [/^(\d+) clubs?$/, (m, a)=> `${a} club${a > 1 ? 's' : ''}`],
+  [/^Clubs qui y jouent · (\d+)$/, (m, a)=> `Clubs playing here · ${a}`],
+  [/^Photos \((\d+)\)$/, (m, a)=> `Photos (${a})`],
+];
+function trText(t){
+  const k = t.trim(); if(!k || k.length > 140) return null;
+  let r = EN[k];
+  if(r == null) for(const [rx, f] of EN_RX){ const mm = k.match(rx); if(mm){ r = f(...mm); break; } }
+  return r == null || r === k ? null : t.replace(k, r);
+}
+const TR_SKIP = new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','CODE','PRE']);
+function trNode(root){
+  if(LANG !== 'en' || !root) return;
+  if(root.nodeType === 3){ const p = root.parentNode; if(p && !TR_SKIP.has(p.nodeName) && !(p.closest && p.closest('[data-no-tr]'))){ const r = trText(root.nodeValue); if(r != null) root.nodeValue = r; } return; }
+  if(root.nodeType !== 1 || TR_SKIP.has(root.nodeName) && root.nodeName !== 'INPUT' && root.nodeName !== 'TEXTAREA') return;
+  const els = root.querySelectorAll ? [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')] : [root];
+  els.forEach(el=>{ ['placeholder','aria-label','title'].forEach(a=>{ const v = el.getAttribute && el.getAttribute(a); if(v){ const r = trText(v); if(r != null) el.setAttribute(a, r); } }); });
+  if(TR_SKIP.has(root.nodeName)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  const todo = []; while((n = w.nextNode())) todo.push(n);
+  todo.forEach(trNode);
+}
+if(LANG === 'en'){
+  document.documentElement.lang = 'en';
+  trNode(document.body);
+  new MutationObserver(list=>{ for(const m of list){
+    if(m.type === 'characterData') trNode(m.target);
+    else if(m.type === 'attributes'){ const v = m.target.getAttribute(m.attributeName); const r = v && !m.target.closest('[data-no-tr]') ? trText(v) : null; if(r != null) m.target.setAttribute(m.attributeName, r); }
+    else m.addedNodes.forEach(trNode);
+  } }).observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['placeholder','aria-label','title'] });
+}
+/* Sélecteur dans Profil */
+{ const seg = document.getElementById('lang-seg');
+  if(seg){ seg.querySelectorAll('button').forEach(b=>{ b.classList.toggle('on', b.dataset.l === LANG);
+    b.addEventListener('click', ()=>{ if(b.dataset.l === LANG) return; try{ localStorage.setItem('vs_lang', b.dataset.l); }catch(e){} location.reload(); }); }); } }
+</script>
 <script>
 (function(){
 
@@ -5668,9 +5845,9 @@ function tournEnd(t){ return t.end_date || t.start_date; }
 function tournDates(t){
   const f = s => new Date(s + 'T12:00:00');
   const o = { weekday:'short', day:'numeric', month:'short' };
-  const a = f(t.start_date).toLocaleDateString('fr-FR', o);
+  const a = f(t.start_date).toLocaleDateString(LOCALE, o);
   if(!t.end_date || t.end_date === t.start_date) return a;
-  return a + ' → ' + f(t.end_date).toLocaleDateString('fr-FR', o);
+  return a + ' → ' + f(t.end_date).toLocaleDateString(LOCALE, o);
 }
 async function loadTournaments(force){
   if(!SB_ON || (TOURN_LOADED && !force)) return TOURNAMENTS;
@@ -5962,7 +6139,7 @@ function openStanding(club, entries, title, back){
   /* Championnats nationaux (N2, N3, Élite) : la FFVolley les range sous l'entité « ABCCS », absente du lien club. */
   entries.forEach(e=>{ if(!e.codent && e.lv === 'NAT') e.codent = 'ABCCS'; });
   const st = STANDINGS[rawClubId(club)];
-  const upd = st && st.updated_at ? new Date(st.updated_at).toLocaleDateString('fr-FR', { day:'numeric', month:'long' }) : '';
+  const upd = st && st.updated_at ? new Date(st.updated_at).toLocaleDateString(LOCALE, { day:'numeric', month:'long' }) : '';
   document.getElementById('rank-body').innerHTML = (back ? `<button class="rk-back" id="rk-back"><i data-lucide="chevron-left" width="16" height="16"></i>Catégories</button>` : '') + entries.map((e, i)=> standingHTML(e, entries.length > 1 ? title + ' · ' + (i + 1) : title)).join('') + `
     <div class="rk-btns"><a class="submit-btn" href="https://www.ffvbbeach.org/ffvbapp/resu/planning_club.php?cnclub=${encodeURIComponent(rawClubId(club))}" target="_blank" rel="noopener">Matchs du club</a></div>
     <div class="rk-upd">Source FFVolley${upd ? ' · mis à jour le ' + upd : ''}</div>`;
@@ -6113,7 +6290,7 @@ function matchPlace(club, nm){
 }
 function teamRank(e, n){ const r = (e.rows || []).find(x=> x[1] === n); return r ? (r[0] === 1 ? '1er' : r[0] + 'e') + ' · ' + r[2] + ' pts' : ''; }
 function teamClub(club, nm, n){ return nm.own.has(n) ? club : findTeamClub(n, club); }
-function matchDay(m, opts){ const d = new Date(m[1] + 'T12:00:00'); const t = d.toLocaleDateString('fr-FR', opts || { weekday:'short', day:'numeric', month:'short' }).replace(/\./g, ''); return t.charAt(0).toUpperCase() + t.slice(1); }
+function matchDay(m, opts){ const d = new Date(m[1] + 'T12:00:00'); const t = d.toLocaleDateString(LOCALE, opts || { weekday:'short', day:'numeric', month:'short' }).replace(/\./g, ''); return t.charAt(0).toUpperCase() + t.slice(1); }
 function matchHour(m){ return m[2] ? m[2].replace(':', 'h') : ''; }
 async function fillNextMatch(box, club, e){
   if(!box) return;
@@ -6713,7 +6890,7 @@ function annonceCardHTML(a, own){
     <div class="rc-body">${esc(a.body)}</div>
     <div class="rc-tags">${a.niveau ? `<span class="rc-tag">${esc(a.niveau)}</span>` : ''}${a.genre ? `<span class="rc-tag">${RC_GENRE[a.genre] || ''}</span>` : ''}
       ${own ? `<span class="rc-tag${a.status !== 'approved' ? ' pend' : ''}">${a.status === 'pending' ? 'En attente de validation' : a.status === 'rejected' ? 'Refusée' : rcLeft(a.expires_at)}</span>` : `<span class="rc-tag">${rcLeft(a.expires_at)}</span>`}</div>
-    ${own ? (reps.length ? reps.map(r=>`<div class="rc-reply"><b>${esc(new Date(r.created_at).toLocaleDateString('fr-FR'))} · contact : ${esc(r.contact)}</b>${esc(r.message)}</div>`).join('') : `<div class="rc-sub" style="margin-top:6px;">Pas encore de réponse.</div>`) : ''}
+    ${own ? (reps.length ? reps.map(r=>`<div class="rc-reply"><b>${esc(new Date(r.created_at).toLocaleDateString(LOCALE))} · contact : ${esc(r.contact)}</b>${esc(r.message)}</div>`).join('') : `<div class="rc-sub" style="margin-top:6px;">Pas encore de réponse.</div>`) : ''}
     <div class="rc-acts">${own ? `<button data-rc-del="${a.id}" style="color:var(--danger)">Supprimer</button>`
       : `${a.club_id && clubs.some(c=> c.id === a.club_id) ? `<button data-rc-club="${esc(a.club_id)}">Voir le club</button>` : ''}<button class="pri" data-rc-reply="${a.id}">Répondre</button>`}
       ${IS_ADMIN && !own ? `<button data-rc-del="${a.id}" style="color:var(--danger)">Supprimer (admin)</button>` : ''}</div></div>`;
