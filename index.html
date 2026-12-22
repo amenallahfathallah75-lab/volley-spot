@@ -883,6 +883,18 @@
   .cs-cal{ flex:none; width:50px; border:1px solid var(--line); background:var(--bg-card); color:var(--text-hi); border-radius:14px; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:8px; }
   .cal-opt{ display:flex !important; align-items:center; justify-content:center; gap:8px; text-decoration:none; margin-top:8px; }
   .cal-opt.cal-alt{ background:var(--bg-card-hi); color:var(--text-hi); border:1px solid var(--line); }
+  .cs-gacts{ display:flex; gap:6px; flex:none; }
+  .gp-ic{ width:44px; height:44px; flex:none; border-radius:12px; background:var(--bg-card-hi); color:var(--text-hi); display:flex; align-items:center; justify-content:center; }
+  .gp-acts{ display:flex; gap:8px; margin:10px 0 4px; }
+  .gp-h{ font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-mid); margin:16px 0 8px; }
+  .gp-clubs{ display:flex; flex-direction:column; gap:6px; }
+  .gp-club{ display:flex; align-items:center; gap:10px; width:100%; border:1px solid var(--line); background:var(--bg-card); border-radius:12px; padding:8px 10px; font:inherit; font-weight:700; font-size:14px; color:var(--text-hi); text-align:left; cursor:pointer; }
+  .gp-match{ border:1px solid var(--line); background:var(--bg-card); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .gp-match.here{ border-color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); }
+  .gp-when{ font-size:12px; font-weight:700; color:var(--text-mid); }
+  .gp-teams{ font-size:14px; font-weight:700; color:var(--text-hi); margin:2px 0 6px; }
+  .gp-sub{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--text-mid); }
+  .gp-line{ display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-hi); margin-bottom:8px; }
   .adm-gym{ border:1px solid var(--line); border-radius:12px; padding:9px; margin-top:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-card-hi); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
@@ -3536,7 +3548,8 @@ function sheetSpotHTML(spot){
       <div class="module">
         <div class="module-title"><i data-lucide="info" width="14" height="14"></i> Infos pratiques</div>
         <div class="practical-row">
-          ${isGym ? `<div class="line"><i data-lucide="building-2" width="13" height="13"></i>${spot.name}${spot.address ? ' — ' + spot.address : ''}, ${spot.city}</div>` : ''}
+          ${isGym ? `<div class="line"><i data-lucide="building-2" width="13" height="13"></i>${spot.name}${spot.address ? ' — ' + spot.address : ''}, ${spot.city}</div>
+          <button type="button" class="btn-ghost" id="btn-gym-page" style="margin-top:6px;"><i data-lucide="calendar-days" width="15" height="15"></i> Clubs et matchs de la salle</button>` : ''}
           ${spot.info_note ? `<div class="line"><i data-lucide="circle-dot" width="13" height="13"></i>${esc(spot.info_note)}</div>` : ''}
           ${spot.source==='dataes' ? `<div class="line"><i data-lucide="circle-dot" width="13" height="13"></i>${esc(spot.equip_label || 'Terrain')}${spot.sol ? ' · sol : '+esc(spot.sol.toLowerCase()) : ''}${spot.covered ? ' · couvert' : ''}</div>
           <div class="line" style="color:var(--text-low)"><i data-lucide="database" width="13" height="13"></i>Source : Recensement des équipements sportifs (ministère des Sports). Vérifie les horaires sur place.</div>` : ''}
@@ -3634,6 +3647,7 @@ function openSheet(spotId){
   if(panelClub) bindClubStandings(panelClub);
   bindAdminBar('spot', spot);
   bindSpotPhotos(spot);
+  { const gb = document.getElementById('btn-gym-page'); if(gb) gb.addEventListener('click', ()=> openGymPage({ name: spot.name, address: spot.address, postcode: spot.postcode, city: spot.city, transport: spot.transport, capacity: spot.capacity })); }
   addNearbyTransport(spot);
   const checkinBtn = document.getElementById('btn-checkin');
   if(checkinBtn){
@@ -4975,7 +4989,7 @@ function clubSheetHTML(club){
       <div class="cs-pane" data-pane="g" hidden id="cs-pane-gym">
         <div class="cs-h">${gyms.length} gymnase${gyms.length>1?'s':''}</div>
         ${gyms.map((g,i)=>{ const q = encodeURIComponent([g.name, g.address, g.postcode, g.city].filter(Boolean).join(' '));
-          return `<div class="cs-row"><div class="cs-txt"><b>${esc(g.name)}${i===0&&gyms.length>1?' <em>· salle principale</em>':''}</b><span>${g.address ? esc(g.address) + ', ' : ''}${esc(g.city||'')}${g.transport ? ' · ' + esc(g.transport) : ''}</span></div><a class="cs-go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>Y aller</a></div>`; }).join('') || '<div class="cs-empty">Gymnase non renseigné.</div>'}
+          return `<div class="cs-row"><div class="cs-txt"><b>${esc(g.name)}${i===0&&gyms.length>1?' <em>· salle principale</em>':''}</b><span>${g.address ? esc(g.address) + ', ' : ''}${esc(g.city||'')}${g.transport ? ' · ' + esc(g.transport) : ''}</span></div><div class="cs-gacts"><button type="button" class="cs-go cs-gymp" data-gi="${i}"><i data-lucide="building-2" width="14" height="14"></i>La salle</button><a class="cs-go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>Y aller</a></div></div>`; }).join('') || '<div class="cs-empty">Gymnase non renseigné.</div>'}
         ${club.geo_approx ? `<div class="cs-warn"><i data-lucide="alert-triangle" width="13" height="13"></i>${approxText(club)}</div>` : ''}
       </div>
 
@@ -5045,6 +5059,7 @@ function openClubFromMap(club){
   currentSheetClubId = club.id; bindClubTabs(); paintClubBanner(club); bindClubStandings(club); fillClubWeekend(club); fillClubTeams(club); bindPushBell(club);
   bindAdminBar('club', club);
   addNearbyTransport(club);
+  sheetEl.querySelectorAll('.cs-gymp').forEach(b=> b.addEventListener('click', ()=>{ const g = (club.gymsList || [])[+b.dataset.gi]; if(g) openGymPage(g); }));
 }
 
 /* Partage réel : feuille de partage du téléphone si dispo, sinon copie d'un lien Google Maps. */
@@ -6134,6 +6149,56 @@ async function fillNextMatch(box, club, e){
   draw();
 }
 
+/* ===================== PAGE GYMNASE =====================
+   Clubs qui jouent dans la salle (d'après les gymnases de chaque club), leurs matchs à domicile
+   des 7 prochains jours (salle indiquée par la FFVolley, mise en avant quand c'est celle-ci), accès. */
+const GP_STOP = new Set(['gymnase','gymnases','salle','salles','complexe','sportif','sportive','sports','sport','omnisports','palais','des','du','de','la','le','les','et','d','l','espace','centre','halle','municipal','municipale','stade']);
+function gymKey(name, city){ return norm(name || '').replace(/[^a-z0-9]+/g, ' ').trim() + '|' + norm(city || '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function gymWords(s){ return norm(s || '').split(/[^a-z0-9]+/).filter(w=> w.length > 1 && !GP_STOP.has(w)); }
+function sameGym(label, g){
+  const a = gymWords(label), b = new Set(gymWords(g.name));
+  if(!a.length || !b.size) return false;
+  return a.filter(w=> b.has(w)).length >= Math.min(2, b.size);
+}
+function clubsAtGym(g){
+  const k = gymKey(g.name, g.city), out = [];
+  clubs.forEach(c=> (c.gymsList || []).some(x=> gymKey(x.name, x.city) === k) && out.push(c));
+  return out;
+}
+async function openGymPage(g){
+  const cl = clubsAtGym(g);
+  const q = encodeURIComponent([g.name, g.address, g.postcode, g.city].filter(Boolean).join(' '));
+  const head = `<div class="cp-head"><div class="gp-ic"><i data-lucide="building-2" width="22" height="22"></i></div><div style="min-width:0"><div class="cp-title">${esc(g.name)}</div><div class="cp-sub">${esc([g.address, [g.postcode, g.city].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}</div></div></div>
+    <div class="gp-acts"><a class="cs-go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener"><i data-lucide="navigation" width="14" height="14"></i>Itinéraire</a></div>`;
+  const clubsHTML = `<div class="gp-h">Clubs qui y jouent${cl.length ? ' · ' + cl.length : ''}</div>` + (cl.length
+    ? `<div class="gp-clubs">${cl.map((c,i)=>`<button type="button" class="gp-club" data-ci="${i}">${clubBadgeHTML(c, 30)}<span>${esc(c.name)}</span>${ICON_CHEV}</button>`).join('')}</div>`
+    : `<div class="cs-empty">Aucun club de l'annuaire n'indique cette salle.</div>`);
+  const access = [g.transport ? `<div class="gp-line"><i data-lucide="bus" width="15" height="15"></i><span>${esc(g.transport)}</span></div>` : '',
+    g.capacity && +g.capacity > 0 ? `<div class="gp-line"><i data-lucide="users" width="15" height="15"></i><span>${esc(String(g.capacity))} places en tribune</span></div>` : ''].join('');
+  const draw = (matchesHTML)=>{
+    showClubPanel(head + clubsHTML + `<div class="gp-h">Matchs à domicile · 7 prochains jours</div>${matchesHTML}` + (access ? `<div class="gp-h">Accès</div>${access}` : ''));
+    document.querySelectorAll('#rank-body .gp-club').forEach(b=> b.addEventListener('click', ()=>{ const c = cl[+b.dataset.ci]; document.getElementById('rank-backdrop').classList.remove('show'); if(c.latitude != null) map.setView([c.latitude, c.longitude], 15); openClubFromMap(c); }));
+  };
+  draw(cl.length ? '<div class="nx-load">Recherche des matchs…</div>' : '<div class="cs-empty">—</div>');
+  if(!cl.length) return;
+  try{
+    const few = cl.slice(0, 6);
+    await loadStandingsMany(few);
+    const today = todayISO(), lim = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), rows = [];
+    for(const c of few){
+      for(const e of orderedEntries(c)){
+        const tm = await teamMatches(e);
+        tm.list.forEach(m=>{ if(!m[6] && m[1] >= today && m[1] <= lim && tm.own.has(m[3])) rows.push({ c, e, m, here: sameGym(m[5], g) }); });
+      }
+    }
+    rows.sort((a,b)=> (b.here - a.here) || (a.m[1] + a.m[2]).localeCompare(b.m[1] + b.m[2]));
+    draw(rows.length ? rows.map(r=>`<div class="gp-match${r.here ? ' here' : ''}"><div class="gp-when">${esc(matchDay(r.m))}${r.m[2] ? ' · ' + esc(matchHour(r.m)) : ''}</div>
+      <div class="gp-teams">${esc(r.m[3])} – ${esc(r.m[4])}</div>
+      <div class="gp-sub">${catPillHTML(entryShort(r.e), 'span')}<span>${r.here ? 'Dans cette salle' : esc(r.m[5] ? 'Salle : ' + r.m[5] : 'Salle non précisée')}</span></div></div>`).join('')
+      : '<div class="cs-empty">Pas de match à domicile prévu cette semaine pour ces clubs.</div>');
+  }catch(err){ draw('<div class="cs-empty">Matchs indisponibles pour le moment.</div>'); }
+}
+const ICON_CHEV = '<i data-lucide="chevron-right" width="16" height="16" style="margin-left:auto;color:var(--text-low)"></i>';
 /* ===================== ÉQUIPES SUIVIES (favoris) + « LE WEEK-END CLUB » =====================
    Dans l'onglet Favoris, chaque club favori propose ses catégories : une étoile = équipe suivie.
    Les équipes suivies montrent leur prochain match (mini-cartes) et alimentent « Le week-end club »
