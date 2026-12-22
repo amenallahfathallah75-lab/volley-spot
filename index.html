@@ -742,6 +742,21 @@
   .rp-next b{ font-size:14px; font-weight:700; }
   .si-prev{ display:block; width:min(100%, 300px); margin:10px auto 14px; border-radius:16px; box-shadow:0 8px 24px rgba(24,43,46,.18); }
   .si-act .wr-more{ background:var(--bg-card-hi); color:var(--text-hi); border:1px solid var(--line); }
+  .inst-offer{ position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:1500; display:flex; align-items:center; gap:12px; background:#182B2E; color:#fff; border-radius:18px; padding:12px 10px 12px 12px; box-shadow:0 10px 30px rgba(24,43,46,.3); transform:translateY(20px); opacity:0; transition:transform .25s, opacity .25s; max-width:520px; margin:0 auto; }
+  .inst-offer.show{ transform:none; opacity:1; }
+  .inst-offer img{ border-radius:11px; flex:none; }
+  .io-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .io-txt b{ font-size:14px; } .io-txt span{ font-size:12.5px; color:#C9D4E2; }
+  .io-go{ flex:none; border:0; border-radius:10px; background:var(--accent); color:#fff; font:inherit; font-weight:800; font-size:13.5px; padding:0 14px; min-height:44px; cursor:pointer; }
+  .io-x{ flex:none; border:0; background:none; color:#C9D4E2; width:36px; min-height:44px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .fav-inst{ background:var(--bg-card); border:2px dashed #C98A3A; border-radius:18px; padding:14px; margin-bottom:12px; display:flex; flex-direction:column; gap:12px; }
+  .fi-top{ display:flex; gap:12px; align-items:center; }
+  .fi-ic{ position:relative; flex:none; width:48px; height:48px; } .fi-ic img{ border-radius:12px; display:block; }
+  .fi-ic b{ position:absolute; right:-6px; top:-6px; width:22px; height:22px; border-radius:50%; background:#C98A3A; color:#fff; font-size:15px; display:flex; align-items:center; justify-content:center; }
+  .fi-txt{ display:flex; flex-direction:column; gap:3px; } .fi-txt b{ font-size:14.5px; color:var(--text-hi); } .fi-txt span{ font-size:12.5px; color:var(--text-mid); }
+  .fi-act{ display:flex; gap:8px; }
+  .fi-go{ flex:1; border:0; border-radius:12px; background:var(--text-hi); color:var(--bg-card); font:inherit; font-weight:800; font-size:14px; min-height:44px; cursor:pointer; }
+  .fi-x{ border:0; border-radius:12px; background:var(--bg-card-hi); color:var(--text-mid); font:inherit; font-weight:700; font-size:14px; padding:0 16px; min-height:44px; cursor:pointer; }
   .wk-head{ display:flex; align-items:center; gap:10px; padding:26px 18px 12px; }
   .wk-head .home-sec-title{ padding:0; }
   .wk-info{ flex:none; width:28px; height:28px; border-radius:50%; border:0; background:#D8DEE3; color:#1E3550; display:flex; align-items:center; justify-content:center; cursor:pointer; }
@@ -1874,6 +1889,12 @@ const EN = {
   "Chargement des résultats…":"Loading results…",
   "Pas de résultat ce week-end":"No results this weekend",
   "Récap du week-end (dimanche 20h)":"Weekend recap (Sunday 8pm)",
+  "Ajoute VolleySpot à ton écran d'accueil":"Add VolleySpot to your home screen",
+  "Ajouter":"Add",
+  "Installer":"Install",
+  "Mets ton favori sur ton écran d'accueil":"Put your favourite on your home screen",
+  "Il s’ouvre ici directement, avec ses matchs.":"It opens right here, with its matches.",
+  "Ils s’ouvrent ici directement, avec leurs matchs.":"They open right here, with their matches.",
   'Ouvre le fichier pour l\'ajouter à ton agenda':'Open the file to add it to your calendar','Langue / Language':'Language',
 };
 const ORD = n=> { n = +n; const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
@@ -1902,6 +1923,8 @@ const EN_RX = [
   [/^(\d+) victoires?(?:, (\d+) défaites?)?$/, (m, a, b)=> `${a} win${a > 1 ? 's' : ''}` + (b ? `, ${b} loss${b > 1 ? 'es' : ''}` : '')],
   [/^(\d+) défaites?$/, (m, a)=> `${a} loss${a > 1 ? 'es' : ''}`],
   [/^(\d+) équipes?$/, (m, a)=> `${a} team${a > 1 ? 's' : ''}`],
+  [/^Garde (.+) à portée de main$/, (m, a)=> `Keep ${a} at hand`],
+  [/^Mets tes (\d+) favoris sur ton écran d'accueil$/, (m, a)=> `Put your ${a} favourites on your home screen`],
   [/^(\d+) clubs?$/, (m, a)=> `${a} club${a > 1 ? 's' : ''}`],
   [/^Clubs qui y jouent · (\d+)$/, (m, a)=> `Clubs playing here · ${a}`],
   [/^Photos \((\d+)\)$/, (m, a)=> `Photos (${a})`],
@@ -3954,7 +3977,7 @@ function toggleFavorite(id){
   refreshIcons();
   showToast(isFav?'Ajouté aux favoris':'Retiré des favoris', 'star');
   saveFavorites();
-  if(isFav) offerPushForFavorite(id);
+  if(isFav && !offerPushForFavorite(id)) offerInstallAfterFavorite(id);
 }
 
 /* ===================== PROFIL LÉGER (nom + email, local à l'appareil) ===================== */
@@ -4973,37 +4996,76 @@ async function addNearbyTransport(obj){
 /* ===================== INSTALLER L'APPLI (PWA) =====================
    Android / Chrome : vraie fenêtre d'installation. iPhone / iPad (Safari) : mode d'emploi.
    Masqué si l'appli est déjà installée, ou pendant 30 jours après « ✕ ». */
-(function(){
-  const box = document.getElementById('home-install'); if(!box) return;
+var INSTALL = (function(){
+  const box = document.getElementById('home-install');
   const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-  let dismissedUntil = 0; try{ dismissedUntil = +localStorage.getItem('vs_install_x') || 0; }catch(e){}
-  if(standalone || Date.now() < dismissedUntil) return;
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let deferred = null;
-  const show = ()=>{ box.hidden = false; refreshIcons(); };
-  window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferred = e; show(); });
-  window.addEventListener('appinstalled', ()=>{ box.hidden = true; deferred = null; showToast('VolleySpot est installé sur ton téléphone', 'check'); });
-  if(isIOS) show();
-  document.getElementById('home-install-x').addEventListener('click', ()=>{
-    box.hidden = true; try{ localStorage.setItem('vs_install_x', String(Date.now() + 30*864e5)); }catch(e){}
-  });
-  document.getElementById('home-install-go').addEventListener('click', async ()=>{
-    if(deferred){
-      deferred.prompt();
-      try{ const r = await deferred.userChoice; if(r && r.outcome === 'accepted'){ box.hidden = true; trackEvent('install'); } }catch(e){}
-      deferred = null; return;
+  const api = {
+    standalone,
+    can: ()=> !standalone && (!!deferred || isIOS),
+    go: async ()=>{
+      if(deferred){
+        deferred.prompt();
+        try{ const r = await deferred.userChoice; if(r && r.outcome === 'accepted'){ if(box) box.hidden = true; trackEvent('install'); } }catch(e){}
+        deferred = null; return;
+      }
+      openClubAdmin('Installer VolleySpot', `
+        <div class="profile-note" style="font-size:14px;line-height:1.55;">
+          <p style="margin:0 0 10px;"><b>Sur iPhone ou iPad (Safari) :</b></p>
+          <p style="margin:0 0 8px;">1. Touche le bouton <b>Partager</b> <span aria-hidden="true">⬆️</span> en bas de l'écran (en haut sur iPad).</p>
+          <p style="margin:0 0 8px;">2. Fais défiler et choisis <b>« Sur l'écran d'accueil »</b>.</p>
+          <p style="margin:0 0 14px;">3. Touche <b>Ajouter</b> : l'icône VolleySpot apparaît avec tes applis.</p>
+          <p style="margin:0;color:var(--text-mid);">Ouvre ensuite VolleySpot depuis cette icône : tu restes connecté durablement.</p>
+        </div>`);
+      trackEvent('install_help');
     }
-    openClubAdmin('Installer VolleySpot', `
-      <div class="profile-note" style="font-size:14px;line-height:1.55;">
-        <p style="margin:0 0 10px;"><b>Sur iPhone ou iPad (Safari) :</b></p>
-        <p style="margin:0 0 8px;">1. Touche le bouton <b>Partager</b> <span aria-hidden="true">⬆️</span> en bas de l'écran (en haut sur iPad).</p>
-        <p style="margin:0 0 8px;">2. Fais défiler et choisis <b>« Sur l'écran d'accueil »</b>.</p>
-        <p style="margin:0 0 14px;">3. Touche <b>Ajouter</b> : l'icône VolleySpot apparaît avec tes applis.</p>
-        <p style="margin:0;color:var(--text-mid);">Ouvre ensuite VolleySpot depuis cette icône : tu restes connecté durablement.</p>
-      </div>`);
-  });
+  };
+  if(standalone) return api;
+  let dismissedUntil = 0; try{ dismissedUntil = +localStorage.getItem('vs_install_x') || 0; }catch(e){}
+  const homeOk = box && Date.now() >= dismissedUntil;
+  const show = ()=>{ if(homeOk){ box.hidden = false; refreshIcons(); } };
+  window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferred = e; show(); if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites(); });
+  window.addEventListener('appinstalled', ()=>{ if(box) box.hidden = true; deferred = null; showToast('VolleySpot est installé sur ton téléphone', 'check'); trackEvent('install'); document.querySelectorAll('.inst-offer,.fav-inst').forEach(x=> x.remove()); });
+  if(isIOS) show();
+  if(box){
+    document.getElementById('home-install-x').addEventListener('click', ()=>{
+      box.hidden = true; try{ localStorage.setItem('vs_install_x', String(Date.now() + 30*864e5)); }catch(e){}
+    });
+    document.getElementById('home-install-go').addEventListener('click', ()=> api.go());
+  }
+  return api;
 })();
+/* Invitation à installer, une seule fois, juste après le premier favori (bandeau en bas). */
+function offerInstallAfterFavorite(id){
+  if(!INSTALL || !INSTALL.can()) return;
+  let done = false; try{ done = !!localStorage.getItem('vs_inst_offer'); }catch(e){}
+  if(done) return;
+  try{ localStorage.setItem('vs_inst_offer', String(Date.now())); }catch(e){}
+  const club = clubs.find(c=> c.id === id), short = club ? club.name : 'tes clubs';
+  setTimeout(()=>{
+    document.querySelectorAll('.inst-offer').forEach(x=> x.remove());
+    const el = document.createElement('div'); el.className = 'inst-offer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Installer VolleySpot');
+    el.innerHTML = `<img src="icons/icon-192.png" alt="" width="44" height="44"><div class="io-txt"><b>Garde ${esc(short)} à portée de main</b><span>Ajoute VolleySpot à ton écran d'accueil</span></div>
+      <button class="io-go" type="button">Ajouter</button><button class="io-x" type="button" aria-label="Fermer"><i data-lucide="x" width="16" height="16"></i></button>`;
+    document.body.appendChild(el); refreshIcons(); trackEvent('install_offer');
+    requestAnimationFrame(()=> el.classList.add('show'));
+    const close = ()=>{ el.classList.remove('show'); setTimeout(()=> el.remove(), 250); };
+    const t = setTimeout(close, 15000);
+    el.querySelector('.io-x').addEventListener('click', ()=>{ clearTimeout(t); close(); });
+    el.querySelector('.io-go').addEventListener('click', ()=>{ clearTimeout(t); close(); INSTALL.go(); });
+  }, 900);
+}
+/* Carte « installer » en haut de Favoris, tant que l'appli n'est pas installée (masquable). */
+function favInstallHTML(n){
+  if(!INSTALL || !INSTALL.can() || !n) return '';
+  let hid = false; try{ hid = !!localStorage.getItem('vs_inst_fav_x'); }catch(e){}
+  if(hid) return '';
+  return `<div class="fav-inst"><div class="fi-top"><span class="fi-ic"><img src="icons/icon-192.png" alt="" width="48" height="48"><b aria-hidden="true">+</b></span>
+    <div class="fi-txt"><b>${n > 1 ? `Mets tes ${n} favoris` : 'Mets ton favori'} sur ton écran d'accueil</b><span>${n > 1 ? 'Ils s’ouvrent' : 'Il s’ouvre'} ici directement, avec ${n > 1 ? 'leurs' : 'ses'} matchs.</span></div></div>
+    <div class="fi-act"><button class="fi-go" type="button">Installer</button><button class="fi-x" type="button">Masquer</button></div></div>`;
+}
 
 /* ===================== CLUBS LES PLUS PROCHES ===================== */
 let USER_POS = null;
@@ -5157,7 +5219,7 @@ function renderClubs(keepPage){
     b.innerHTML = `<i data-lucide="star" width="18" height="18" ${on?'fill="currentColor"':''}></i>`; refreshIcons();
     showToast(on ? 'Ajouté aux favoris' : 'Retiré des favoris', 'star');
     saveFavorites();
-    if(on) offerPushForFavorite(id);
+    if(on && !offerPushForFavorite(id)) offerInstallAfterFavorite(id);
   }));
   list.querySelectorAll('[data-see-map]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -5811,11 +5873,12 @@ function pushTest(sub){
    « Me prévenir » suit tout le club, sans fenêtre de choix (réglable ensuite dans l'onglet Matchs). */
 function offerPushForFavorite(id){
   const club = clubs.find(c=> c.id === id);
-  if(!club || !SB_ON || pushBlockedMsg() || pushFollowsOf(club).length || !(club.categories || []).length) return;
+  if(!club || !SB_ON || pushBlockedMsg() || pushFollowsOf(club).length || !(club.categories || []).length) return false;
   let st = {}; try{ st = JSON.parse(localStorage.getItem('vs_push_offer') || '{}') || {}; }catch(e){}
-  if(st.never || st[id]) return;
+  if(st.never || st[id]) return false;
   st[id] = Date.now(); try{ localStorage.setItem('vs_push_offer', JSON.stringify(st)); }catch(e){}
   setTimeout(()=> showPushOffer(club), 900);
+  return true;
 }
 function showPushOffer(club){
   document.querySelectorAll('.push-offer').forEach(x=> x.remove());
@@ -7434,8 +7497,11 @@ document.getElementById('btn-submit-spot').addEventListener('click', async ()=>{
 /* ===================== FAVORITES VIEW ===================== */
 function renderFavorites(){
   const list = document.getElementById('favorites-list');
-  { const fs = document.getElementById('fav-sync'); if(fs){ fs.innerHTML = favSyncBannerHTML(); const fl = document.getElementById('fav-login');
-      if(fl) fl.addEventListener('click', ()=>{ if(typeof requireProfile === 'function') requireProfile(()=> renderFavorites()); }); } }
+  { const fs = document.getElementById('fav-sync'); if(fs){ fs.innerHTML = favInstallHTML(favorites.size) + favSyncBannerHTML(); const fl = document.getElementById('fav-login');
+      if(fl) fl.addEventListener('click', ()=>{ if(typeof requireProfile === 'function') requireProfile(()=> renderFavorites()); });
+      const fi = fs.querySelector('.fav-inst');
+      if(fi){ fi.querySelector('.fi-go').addEventListener('click', ()=> INSTALL.go());
+        fi.querySelector('.fi-x').addEventListener('click', ()=>{ try{ localStorage.setItem('vs_inst_fav_x', '1'); }catch(e){} fi.remove(); }); } } }
   /* Un seul classement, dans l'ordre choisi par l'utilisateur (ordre du Set des favoris). */
   const items = [...favorites].map(id=>{
     const c = clubs.find(x=> x.id === id); if(c) return { kind:'club', id, o:c };

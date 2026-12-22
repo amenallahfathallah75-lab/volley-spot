@@ -7,14 +7,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 'https://volleyspot.fr/'
 DUMP = """window.__VS_DUMP = () => clubs.map(c => ({ id: rawClubId(c), slug: clubSlug(c), name: c.name, city: c.city,
   postcode: c.postcode, dep: c.dep, depLabel: depLabel(c.dep), gender: c.gender, cats: pouleLabels(c.categories), youth: (YOUTH_LEVELS[rawClubId(c)] || []),
-  lat: c.latitude, lon: c.longitude, approx: !!c.geo_approx, colors: c.couleurs || '',
+  lat: c.latitude, lon: c.longitude, approx: !!c.geo_approx, colors: c.couleurs || '', logo: c.logo || '', fem: (c.gender === 'Féminin' || c.gender === 'Mixte'),
   gyms: (c.gymsList || []).map(g => ({ name: g.name, address: g.address, postcode: g.postcode, city: g.city })) }));
 """
 def serve():
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory='/tmp/vs_seo')
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8799), h); threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
 async def dump():
-    shutil.rmtree('/tmp/vs_seo', ignore_errors=True); shutil.copytree(ROOT, '/tmp/vs_seo', ignore=shutil.ignore_patterns('.git', 'club', 'clubs', 'jeunes'))
+    shutil.rmtree('/tmp/vs_seo', ignore_errors=True); shutil.copytree(ROOT, '/tmp/vs_seo', ignore=shutil.ignore_patterns('.git', 'club', 'clubs', 'jeunes', 'ville'))
     p = '/tmp/vs_seo/index.html'; s = open(p, encoding='utf-8').read()
     i = s.rindex('})();\n</script>'); s = s[:i] + DUMP + s[i:]; open(p, 'w', encoding='utf-8').write(s)
     srv = serve()
@@ -70,8 +70,73 @@ def youth_summary(c):
     who = 'filles et garçons' if ('X' in gs or {'F', 'M'} <= gs) else ('filles' if gs == {'F'} else 'garçons')
     rng = f'M{ages[0]}' if len(ages) == 1 else f'M{ages[0]} à M{ages[-1]}'
     return f'{rng} · {who}'
+
+import math, unicodedata
+def cslug(x):
+    x = unicodedata.normalize('NFKD', x or '').encode('ascii', 'ignore').decode().lower()
+    return re.sub(r'[^a-z0-9]+', '-', x).strip('-')
+def km(a, b):
+    if a['lat'] is None or b['lat'] is None: return 1e9
+    r = math.pi / 180; dl = (b['lat'] - a['lat']) * r; dn = (b['lon'] - a['lon']) * r
+    h = math.sin(dl / 2) ** 2 + math.cos(a['lat'] * r) * math.cos(b['lat'] * r) * math.sin(dn / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+def initials(n):
+    w = [x for x in re.split(r'[^A-Za-zÀ-ÿ0-9]+', n or '') if x and x.lower() not in ('de','du','la','le','les','et','d','l','des','volley','ball','club')]
+    return (''.join(x[0] for x in w[:3]) or (n or '?')[:2]).upper()
+CITY_CSS = """.cl{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e6dccb;border-radius:14px;padding:12px;margin:10px 0;text-decoration:none;color:#1d2a2b}
+.cl img,.cl .ini{width:46px;height:46px;flex:none;object-fit:contain;border-radius:10px}.cl .ini{display:flex;align-items:center;justify-content:center;background:#1f3d63;color:#fff;font-weight:800;font-size:14px}
+.cl b{display:block;font-size:15px}.cl span{font-size:13px;color:#5b6b6c}.crumb{font-size:13px;color:#5b6b6c;margin-top:14px}.crumb a{color:#5b6b6c}
+.near a{display:inline-block;margin:3px 10px 3px 0}.big{background:#e04e39;color:#fff;border-radius:14px;padding:16px;margin-top:18px}.big b{font-size:16px}.big p{margin:6px 0 10px;color:#ffe1da;font-size:14px}.big a{display:inline-block;background:#fff;color:#e04e39;border-radius:10px;padding:10px 14px;font-weight:700;text-decoration:none}"""
+def city_card(c, rel):
+    logo = f'<img src="../{E(c["logo"])}" alt="" loading="lazy">' if c.get('logo') and not str(c['logo']).startswith('http') else (f'<img src="{E(c["logo"])}" alt="" loading="lazy">' if c.get('logo') else f'<span class="ini">{E(initials(c["name"]))}</span>')
+    lv = ', '.join([re.sub(r'(\S)([MF])$', r'\1 \2', x) for x in (c['cats'] or [])[:3]] + (['jeunes'] if c.get('youth') else []))
+    where = c['city'] + (f" ({c['postcode']})" if c.get('postcode') and not rel else '') + (f" · {rel}" if rel else '')
+    return f'<a class="cl" href="../club/{c["slug"]}.html">{logo}<div><b>{E(c["name"])}</b><span>{E(where)}{(" · " + E(lv)) if lv else ""}</span></div></a>'
+def build_cities(data, bydep):
+    os.makedirs(os.path.join(ROOT, 'ville'), exist_ok=True)
+    bycity = {}
+    for c in data:
+        if c['city']: bycity.setdefault((cslug(c['city']), c['dep']), []).append(c)
+    # nom de page unique par ville (homonymes : on ajoute le département)
+    names = {}
+    for (sl, dep) in bycity: names.setdefault(sl, []).append(dep)
+    pages = {}
+    for (sl, dep), cl in bycity.items():
+        ref = next((c for c in cl if c['lat'] is not None), None)
+        near = [c for c in data if c not in cl and ref and km(ref, c) <= 15]
+        near.sort(key=lambda c: km(ref, c))
+        if len(cl) + len(near) < 3 or not re.search(r'[A-Za-zÀ-ÿ]', cl[0]['city']): continue
+        slug = sl if len(names[sl]) == 1 else f'{sl}-{dslug(dep)}'
+        pages[(sl, dep)] = { 'slug': slug, 'city': cl[0]['city'], 'dep': dep, 'depLabel': cl[0]['depLabel'], 'clubs': cl, 'near': near[:12], 'ref': ref }
+    urls = []
+    for k, pg in pages.items():
+        cl, ref = pg['clubs'], pg['ref']; city = pg['city']; n = len(cl)
+        others = sorted([q for q in pages.values() if q is not pg and q['ref'] and ref], key=lambda q: km(ref, q['ref']))[:6]
+        lv = sorted({x for c in cl for x in (c['cats'] or [])}, key=lambda x: ('PRO' not in x, 'ELITE' not in x, x[:2] != 'N2', x[:2] != 'N3', x))
+        fem = any(c.get('fem') for c in cl); youth = sum(1 for c in cl if c.get('youth'))
+        intro = (f"{n} club{'s' if n > 1 else ''} de volley-ball affilié{'s' if n > 1 else ''} FFVolley à {city}" if n else f"Clubs de volley-ball autour de {city}")
+        bits = []
+        if lv: bits.append('niveaux ' + ', '.join(re.sub(r'(\S)([MF])$', r'\1 \2', x) for x in lv[:4]))
+        if youth: bits.append(f"{youth} avec des équipes jeunes")
+        if fem: bits.append('équipes féminines')
+        intro += (' : ' + ', '.join(bits) if bits else '') + '. Gymnases, catégories, contact et matchs à venir.'
+        lst = ''.join(city_card(c, '') for c in sorted(cl, key=lambda c: c['name']))
+        nlst = ''.join(city_card(c, f"à {round(km(ref, c))} km" if km(ref, c) >= 1 else 'tout près') for c in pg['near']) if pg['near'] else ''
+        near_links = ' '.join(f'<a href="{q["slug"]}.html">{E(q["city"])}</a>' for q in others)
+        dep_link = f'<a href="../clubs/{dslug(pg["dep"])}.html">{E(pg["depLabel"])}</a>' if pg['dep'] else ''
+        body = (f'<div class="crumb"><a href="../clubs/">Clubs</a> › {dep_link} › {E(city)}</div><h1>Clubs de volley à {E(city)}</h1><p class="sub">{E(intro)}</p>'
+                + (lst if lst else '') + (f'<h2 style="font-size:18px;margin:22px 0 4px">Clubs à moins de 15 km</h2>{nlst}' if nlst else '')
+                + (f'<div class="card near"><b>Villes proches</b><br>{near_links}</div>' if near_links else '')
+                + f'<div class="big"><b>Trouve ton club sur la carte</b><p>Gymnases, horaires, prochains matchs, dans l\'appli gratuite.</p><a href="../?carte=1">Ouvrir VolleySpot</a></div>'
+                + f'<style>{CITY_CSS}</style>')
+        canon = BASE + 'ville/' + pg['slug'] + '.html'
+        title = f"Clubs de volley à {city}" + (f" ({pg['dep']})" if pg['dep'] else '') + " — VolleySpot"
+        desc = intro[:155]
+        ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"Clubs de volley à {city}", "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": BASE + 'club/' + c['slug'] + '.html', "name": c['name']} for i, c in enumerate(cl)]}
+        open(os.path.join(ROOT, 'ville', pg['slug'] + '.html'), 'w', encoding='utf-8').write(page(title, desc, canon, body, ld)); urls.append(canon)
+    return pages, urls
 def build(data):
-    for d in ('club', 'clubs', 'jeunes'): shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True); os.makedirs(os.path.join(ROOT, d))
+    for d in ('club', 'clubs', 'jeunes', 'ville'): shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True); os.makedirs(os.path.join(ROOT, d))
     urls = []
     bydep = {}
     for c in data:
@@ -94,6 +159,12 @@ def build(data):
               "address": {"@type": "PostalAddress", "addressLocality": c['city'], "postalCode": c['postcode'] or None, "addressCountry": "FR"}}
         if c['lat'] is not None and not c['approx']: ld["geo"] = {"@type": "GeoCoordinates", "latitude": c['lat'], "longitude": c['lon']}
         open(os.path.join(ROOT, 'club', c['slug'] + '.html'), 'w', encoding='utf-8').write(page(title, desc, canon, body, ld)); urls.append(canon)
+    cpages, curls = build_cities(data, bydep)
+    for q in cpages.values():
+        for c in q['clubs']:
+            f = os.path.join(ROOT, 'club', c['slug'] + '.html'); h = open(f, encoding='utf-8').read()
+            h = h.replace('<a class="cta"', f'<p class="sub"><a href="../ville/{q["slug"]}.html">Tous les clubs de volley à {E(q["city"])}</a></p><a class="cta"', 1)
+            open(f, 'w', encoding='utf-8').write(h)
     deps = sorted(bydep.items(), key=lambda kv: kv[0])
     for dep, cl in deps:
         if not dep: continue
@@ -101,6 +172,8 @@ def build(data):
         items = ''.join(f'<li><a href="../club/{c["slug"]}.html">{E(c["name"])}</a> — {E(c["city"])}</li>' for c in sorted(cl, key=lambda c: (c['city'], c['name'])))
         canon = BASE + 'clubs/' + dslug(dep) + '.html'
         body = f'<h1>Clubs de volley — {E(name)}</h1><p class="sub">{len(cl)} clubs affiliés FFVolley</p><div class="card"><ul>{items}</ul></div><a class="cta" href="../">Ouvrir la carte</a>'
+        cits = sorted([q for q in cpages.values() if q['dep'] == dep], key=lambda q: -len(q['clubs']))
+        if cits: body = body.replace('<div class="card"><ul>', '<div class="card"><b>Par ville</b><br>' + ' · '.join(f'<a href="../ville/{q["slug"]}.html">{E(q["city"])}</a>' for q in cits) + '</div><div class="card"><ul>', 1)
         open(os.path.join(ROOT, 'clubs', dslug(dep) + '.html'), 'w', encoding='utf-8').write(page(f'Clubs de volley — {name} ({dep})', f'Les {len(cl)} clubs de volley-ball affiliés FFVolley en {name} : salles, catégories, contact.', canon, body)); urls.append(canon)
     yurls = []; ydeps = []
     ytable = '<div class="card"><b>Quelle catégorie pour quel âge ? (saison 2026/2027)</b><ul>' + ''.join(f'<li><b>{l}</b> : nés en {y}</li>' for _, l, y in YEARS) + '</ul></div>'
@@ -123,7 +196,7 @@ def build(data):
     idx = ''.join(f'<li><a href="{dslug(d)}.html">{E(cl[0]["depLabel"])}</a> ({len(cl)})</li>' for d, cl in deps if d)
     open(os.path.join(ROOT, 'clubs', 'index.html'), 'w', encoding='utf-8').write(page('Tous les clubs de volley en France par département', f'{len(data)} clubs de volley-ball affiliés FFVolley, classés par département.', BASE + 'clubs/', f'<h1>Clubs de volley par département</h1><p class="sub">{len(data)} clubs</p><div class="card"><ul>{idx}</ul></div>'))
     open(os.path.join(ROOT, 'clubs', 'liste.json'), 'w', encoding='utf-8').write(json.dumps([[c['id'], c['name'], (c['city'] or '') + (' (' + c['dep'] + ')' if c['dep'] else '')] for c in data if not str(c['id']).startswith('999')], ensure_ascii=False, separators=(',', ':')))
-    urls = [BASE, BASE + 'espace-clubs.html', BASE + 'clubs/'] + urls + yurls + [BASE + 'confidentialite.html', BASE + 'cgu.html']
+    urls = [BASE, BASE + 'espace-clubs.html', BASE + 'clubs/'] + urls + curls + yurls + [BASE + 'confidentialite.html', BASE + 'cgu.html']
     open(os.path.join(ROOT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\nDisallow: /design/\n')
     print(len(data), 'clubs,', len(urls), 'URLs')
