@@ -1257,7 +1257,7 @@
   .brand-mark .vs-ball{ width:74%; height:74%; display:block; }
 
   /* ===================== MODE SOMBRE (nuit bleutée) ===================== */
-  html[data-theme="dark"]{ color-scheme:dark;
+  html[data-theme="dark"]{ color-scheme:dark; --logo-tile:#F5F1E7;
     --bg-void:#0C1416; --bg-primary:#101C1F; --bg-card:#17262A; --bg-card-hi:#1C2E33; --line:#28393D;
     --text-hi:#E8EEEC; --text-high:#E8EEEC; --text-mid:#9DB0AE; --text-low:#7E908E; --accent-2:#3BB3A5; --dk-navy:#2A4A6E; }
   html[data-theme="dark"] body{ background:var(--bg-primary); color:var(--text-hi); }
@@ -2183,7 +2183,7 @@ function clubBadgeHTML(club, size){
   size = size || 34;
   if(club.logo){
     const pad = Math.round(size*0.1);
-    return `<div style="width:${size}px;height:${size}px;border-radius:${Math.round(size*0.28)}px;background:var(--bg-primary);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,0.25);padding:${pad}px;box-sizing:border-box;"><img src="${club.logo}" loading="lazy" decoding="async" alt="${club.name}" style="width:100%;height:100%;object-fit:contain;"></div>`;
+    return `<div style="width:${size}px;height:${size}px;border-radius:${Math.round(size*0.28)}px;background:var(--logo-tile,var(--bg-primary));border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,0.25);padding:${pad}px;box-sizing:border-box;"><img src="${club.logo}" loading="lazy" decoding="async" alt="${club.name}" style="width:100%;height:100%;object-fit:contain;"></div>`;
   }
   const colors = parseClubColors(club.couleurs);
   const initials = clubInitials(club.name);
