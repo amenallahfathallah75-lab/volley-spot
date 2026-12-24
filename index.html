@@ -2516,7 +2516,16 @@ function clubPlace(c, g){
   const dep = String(c.dep || String(c.id||'').slice(1,3)).replace(/^2[AB]$/,'2');
   const d = pcDep(c.postcode), cmp = d==='2' ? '2' : d;
   const mismatch = d && dep && !(cmp===dep || (dep.length===3 ? d===dep : d===dep.slice(0,2)) || (d==='2' && dep.startsWith('2')));
-  if((mismatch || !c.city) && g && g.city) return { city:g.city, postcode:g.postcode || c.postcode };
+  /* La ville du siège est souvent celle d'un dirigeant (ex. « POISSY VOLLEY » à Triel) :
+     si le nom du club cite la ville d'une de ses salles, c'est cette ville qu'on affiche. */
+  const nk = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()
+    .replace(/\bSAINTE\b/g,'STE').replace(/\bSAINT\b/g,'ST').replace(/[^A-Z0-9]+/g,' ').trim();
+  const gyms = (c.gyms||[]).filter(x => x && x.city);
+  const nm = ' ' + nk(c.name) + ' ', cc = nk(c.city);
+  const named = gyms.find(x => { const k = nk(x.city); return k.length>3 && nm.includes(' '+k+' '); });
+  if((mismatch || !c.city) && (named || (g && g.city))){ const h = named || g; return { city:h.city, postcode:h.postcode || c.postcode }; }
+  if(named && cc && !nm.includes(' '+cc+' ') && !gyms.some(x => nk(x.city)===cc))
+    return { city:named.city, postcode:named.postcode || c.postcode };
   return { city:c.city, postcode:c.postcode };
 }
 /* Clubs réels FFVolley Île-de-France */
