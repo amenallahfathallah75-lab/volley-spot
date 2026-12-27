@@ -972,6 +972,9 @@
   .gp-line{ display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-hi); margin-bottom:8px; }
   .loisir-pill{ background:#EAF3DE !important; color:#27500A !important; border-color:#CFE3B5 !important; }
   html[data-theme="dark"] .loisir-pill{ background:#1E3A1A !important; color:#B9E29B !important; border-color:#2E5228 !important; }
+  .assis-pill{ display:inline-flex; align-items:center; gap:4px; background:#DDF3F0 !important; color:#0B5751 !important; border-color:#B5E0DA !important; }
+  html[data-theme="dark"] .assis-pill{ background:#0F3532 !important; color:#8FDCD2 !important; border-color:#1C534E !important; }
+  .quick-cat-chip[data-mcat="Volley assis"]{ white-space:nowrap; flex:none; }
   .adm-gym{ border:1px solid var(--line); border-radius:12px; padding:9px; margin-top:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-card-hi); }
   .nx-load{ font-size:12.5px; color:var(--text-low); padding:4px 2px; }
   .rk-btns .submit-btn{ display:block; text-align:center; text-decoration:none; }
@@ -1798,7 +1801,7 @@ const EN = {
   'Matchs':'Matches','Catégories':'Categories','Recrute':'Recruiting','Essai gratuit':'Free trial','Refuser':'Decline','Voir sur le site de la FFVolley':'See on the FFVolley website',
   'Recrutement':'Recruitment','Ajouter un terrain':'Add a court','Profil':'Profile','Confidentialité & mentions légales':'Privacy & legal notice','À propos de VolleySpot':'About VolleySpot',
   'Prénom':'First name','Email':'Email','Code reçu par e-mail':'Code received by email','Proposer une session':'Suggest a session','Ajouter':'Add','Espace clubs':'Club area',
-  'Modifier':'Edit','Adresse':'Address','Enregistrer':'Save','Nom du club':'Club name','Code postal':'Postcode','Gymnases':'Gyms','Partager':'Share','Section loisir':'Recreational section',
+  'Modifier':'Edit','Adresse':'Address','Enregistrer':'Save','Nom du club':'Club name','Code postal':'Postcode','Gymnases':'Gyms','Partager':'Share','Section loisir':'Recreational section','Volley assis':'Sitting volleyball',
   'Chargement des matchs…':'Loading matches…','Accès':'Access','Voir le club':'See the club','Supprimer':'Delete','Ajouter à mon agenda':'Add to my calendar','Club':'Club','Retour':'Back',
   'Ton message':'Your message','Classements':'Standings','Fiche':'Profile','Voir le terrain':'See the court','Match précédent':'Previous match','Match suivant':'Next match',
   'Géolocalisation indisponible':'Location unavailable','Lien copié dans le presse-papiers':'Link copied to clipboard','Partage indisponible sur cet appareil':'Sharing is not available on this device',
@@ -2307,6 +2310,7 @@ function catPillHTML(label, tag){
 
 /* ===================== LEGENDE DES NIVEAUX ===================== */
 const LEVEL_LEGEND = [
+  { badge:'ASSIS', text:'<b>Volley assis</b> — discipline paralympique jouée au sol, ouverte aux personnes en situation de handicap et aux valides.' },
   { badge:'DEP', text:'<b>Départementale</b> — premier échelon, compétition au niveau du département.' },
   { badge:'REG 2', text:'<b>Régional 2</b> — deuxième division régionale.' },
   { badge:'REG 1', text:'<b>Régional 1</b> — première division régionale, au-dessus de Régional 2.' },
@@ -2936,15 +2940,31 @@ let renderedSpotIds = new Set();
 let renderedClubIds = new Set();
 
 let mapCategoryFilter = '';
-const MAP_QUICK_CATS = ['Tous','DEP M','DEP F','REG 2 M','REG 2 F','REG 1 M','REG 1 F','PRENAT M','PRENAT F','N3M','N3F','N2M','N2F','National'];
+const MAP_QUICK_CATS = ['Tous','Volley assis','DEP M','DEP F','REG 2 M','REG 2 F','REG 1 M','REG 1 F','PRENAT M','PRENAT F','N3M','N3F','N2M','N2F','National'];
 
 /* Filtre par département sur la carte, choisi via le petit écran qui
    s'affiche juste après le choix d'une catégorie (Tous/Club/Beach/Street/
    Green) — voir openDepPicker() plus bas. */
 let mapDepFilter = '';
 
+function clubAssis(c){ return ASSIS_CLUBS[String(c.id).replace('club_','')] || null; }
+function assisPill(c){ return clubAssis(c) ? `<div class="dep-pill assis-pill"><i data-lucide="accessibility" width="12" height="12"></i>Volley assis</div>` : ''; }
+function assisHTML(c){
+  const a = clubAssis(c); if(!a) return '';
+  const eq = (a.n||[]).map(g=> g==='F' ? 'féminin' : 'mixte').join(' et ');
+  const line = (ic, t)=> `<div class="line"><i data-lucide="${ic}" width="13" height="13"></i><span>${t}</span></div>`;
+  return `<div class="module assis-mod"><div class="module-title"><i data-lucide="accessibility" width="14" height="14"></i> Volley assis</div><div class="practical-row">
+    ${line('users', 'Ouvert aux personnes en situation de handicap et aux valides' + (a.note ? ', ' + esc(a.note) : ''))}
+    ${eq ? line('trophy', 'Championnat de France 6x6 2026/2027 : ' + eq) : ''}
+    ${a.or ? line('award', 'Label Club Volley Assis Or ' + esc(a.or)) : ''}
+    ${a.salle ? line('map-pin', esc(a.salle)) : ''}
+    ${a.horaires ? line('clock', esc(a.horaires)) : ''}
+    ${!a.salle || !a.horaires ? line('info', (!a.salle && !a.horaires ? 'Salle et horaires' : a.salle ? 'Horaires' : 'Salle') + ' à confirmer auprès du club') : ''}
+  </div></div>`;
+}
 function clubMatchesCategory(c, catFilter){
   if(!catFilter || catFilter==='Tous') return true;
+  if(catFilter==='Volley assis') return !!clubAssis(c);
   if(catFilter==='Loisir') return !!(CLUB_DETAILS[c.id] && CLUB_DETAILS[c.id].loisir);
   const labels = pouleLabels(c.categories);
   if(catFilter==='National') return labels.some(isNationalLabel);
@@ -4795,7 +4815,7 @@ applySeasonLevels();
 applyTopLevels();
 /* Les catégories jeunes (U18) ne sont plus affichées. */
 clubs.forEach(c=>{ if(c.categories) c.categories = c.categories.filter(x=> pouleLabel(x) !== 'U18'); });
-const QUICK_CATS = ['Tous','Loisir','PRO M','PRO F','ELITE M','ELITE F','N2M','N2F','N3M','N3F','PRENAT M','PRENAT F','REG 1 M','REG 1 F','REG 2 M','REG 2 F','DEP M','DEP F','National'];
+const QUICK_CATS = ['Tous','Volley assis','Loisir','PRO M','PRO F','ELITE M','ELITE F','N2M','N2F','N3M','N3F','PRENAT M','PRENAT F','REG 1 M','REG 1 F','REG 2 M','REG 2 F','DEP M','DEP F','National'];
 let clubDepFilter = 'Tous';
 let clubGenderFilter = 'Tous';
 let clubCategorySearch = '';
@@ -5131,6 +5151,7 @@ function clubMatchesText(c, raw){
   if(!q) return true;
   /* Chip de catégorie rapide -> correspondance exacte sur la catégorie. */
   if(QUICK_CATS.includes(raw)) return clubMatchesCategory(c, raw);
+  if(/^(volley )?(assis|handi|handisport|para)$/.test(q) && clubAssis(c)) return true;
   const toks = searchTokens(raw);
   return acroHit(c, toks) || clubMatchesTokens(c, toks);
 }
@@ -5220,6 +5241,7 @@ function renderClubs(keepPage){
         <div class="gender-pill">${c.gender}</div>
         ${clubRecruitPill(c)}
         ${CLUB_DETAILS[c.id] && CLUB_DETAILS[c.id].loisir ? `<div class="dep-pill loisir-pill">Section loisir</div>` : ''}
+        ${assisPill(c)}
       </div>
       <div class="cat-row" data-club="${esc(c.id)}">${pouleLabels(c.categories).map(cat=> catPillHTML(cat)).join('')}</div>
       ${c.homeGym ? `<div class="practical-row" style="margin-top:12px;">
@@ -5331,6 +5353,7 @@ function clubSheetHTML(club){
         ${phone ? info('phone', esc(club.contact_phone), 'Appeler le club', 'tel:' + esc(phone)) : ''}
         ${info('calendar-days', 'Matchs sur le site FFVolley', 'Calendrier et scores officiels', ffvResultsUrl(club.id, false))}
         ${club.ffvolley_link ? info('external-link', 'Fiche FFVolley', 'Page officielle du club', club.ffvolley_link) : ''}
+        ${assisHTML(club)}
         ${clubDetailsHTML(club)}
         ${clubYouthHTML(club)}
         <div class="club-tourn-zone">${clubTournamentsHTML(club)}</div>
