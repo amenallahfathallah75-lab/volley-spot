@@ -2812,10 +2812,10 @@ async function saveUserSpot(spot){
   if(SB_ON){
     await loadProfile();
     if(!myProfile){ return false; }
-    const { error } = await sb.from('user_spots').insert({ name:spot.name, city:spot.city, latitude:spot.latitude, longitude:spot.longitude,
-      type_surface:spot.type_surface, has_net:spot.has_net, has_lighting:spot.has_lighting });
+    const { data, error } = await sb.from('user_spots').insert({ name:spot.name, city:spot.city, latitude:spot.latitude, longitude:spot.longitude,
+      type_surface:spot.type_surface, has_net:spot.has_net, has_lighting:spot.has_lighting }).select('id').single();
     if(!error) trackEvent('spot_add');
-    return !error;
+    return error ? false : data.id;
   }
   try{
     await window.storage.set(sanitizeStorageKey('user_spot_'+spot.id), JSON.stringify(spot), true);
@@ -7675,7 +7675,7 @@ let newSpotSurface = 'sable';
 let newSpotNet = true;
 let newSpotLight = false;
 let newSpotCoords = null;
-let newSpotPhoto = null;
+let newSpotPhoto = null, newSpotFile = null;
 
 document.querySelectorAll('#surface-grid .surface-opt').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -7709,7 +7709,7 @@ function handlePhotoChange(e){
   if(!file) return;
   const reader = new FileReader();
   reader.onload = (ev)=>{
-    newSpotPhoto = ev.target.result;
+    newSpotPhoto = ev.target.result; newSpotFile = file;
     const box = document.getElementById('photo-upload');
     box.innerHTML = `<img src="${newSpotPhoto}" alt="preview">`;
   };
@@ -7738,11 +7738,19 @@ document.getElementById('btn-submit-spot').addEventListener('click', async ()=>{
   if(SB_ON){
     await loadProfile();
     if(!myProfile){ openProfileModal(); showToast('Connecte-toi pour proposer un terrain','user'); return; }
-    const ok = await saveUserSpot(spot);
-    if(!ok){ showToast('Envoi impossible, réessaie','alert-triangle'); return; }
+    const subBtn = document.getElementById('btn-submit-spot');
+    if(subBtn.disabled) return;
+    subBtn.disabled = true; /* évite un double envoi pendant l'envoi de la photo */
+    try{
+    const newId = await saveUserSpot(spot);
+    if(!newId){ showToast('Envoi impossible, réessaie','alert-triangle'); return; }
     addedSpotsCount++;
-    showToast('Merci, le terrain sera visible après validation.','check-circle');
+    /* La photo part dans la modération avec le terrain ; en cas d'échec, le terrain reste proposé. */
+    const photoOk = !newSpotFile || await sendSpotPhoto('us_' + newId, newSpotFile);
+    if(photoOk) showToast('Merci, le terrain sera visible après validation.','check-circle');
+    else setTimeout(()=> showToast('Terrain envoyé, mais pas la photo','alert-triangle'), 2500);
     switchView('map');
+    }finally{ subBtn.disabled = false; }
   }else{
     spots.push(spot);
     addedSpotsCount++;
@@ -7759,7 +7767,7 @@ document.getElementById('btn-submit-spot').addEventListener('click', async ()=>{
   document.getElementById('gps-status').textContent='';
   document.getElementById('photo-upload').innerHTML = `<i data-lucide="camera" width="24" height="24"></i><span>Ajouter une photo</span><input type="file" accept="image/*" id="add-photo" style="display:none;">`;
   document.getElementById('add-photo').addEventListener('change', handlePhotoChange);
-  newSpotCoords = null; newSpotPhoto = null;
+  newSpotCoords = null; newSpotPhoto = null; newSpotFile = null;
   refreshIcons();
 });
 
