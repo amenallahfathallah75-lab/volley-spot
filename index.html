@@ -942,9 +942,14 @@
   .us-f button[aria-pressed="true"]{ background:var(--accent-2); border-color:var(--accent-2); color:#fff; }
   .mb-n{ display:flex; justify-content:space-around; gap:8px; text-align:center; border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; font-size:12px; color:var(--text-mid); }
   .mb-n b{ display:block; font-size:20px; color:var(--text-hi); }
-  .mb-l{ display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); font-size:13.5px; line-height:1.45; }
+  .mb-l{ display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-top:1px solid var(--line); font-size:13.5px; line-height:1.45; }
   .mb-l:first-child{ border-top:0; }
   .mb-l span{ color:var(--text-mid); font-size:12.5px; overflow-wrap:anywhere; }
+  .mb-f{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .mb-f button{ display:inline-flex; align-items:center; gap:6px; max-width:100%; border:1px solid var(--line); background:var(--bg-primary); color:var(--text-hi); font:inherit; font-size:12.5px; font-weight:600; border-radius:99px; padding:4px 10px 4px 5px; text-align:left; }
+  .mb-f button.more{ padding:4px 10px; color:var(--text-mid); }
+  .mb-f img{ width:22px; height:22px; object-fit:contain; flex:none; }
+  .mb-f button span{ color:inherit; font-size:inherit; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mb-a{ flex:none; width:38px; height:38px; border-radius:50%; background:var(--accent-2) center/cover; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
   .us-top{ display:flex; gap:10px; line-height:1.6; }
   .us-im{ flex:none; width:64px; height:64px; border-radius:10px; background:var(--bg-primary) center/cover; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; text-align:center; font-size:11px; color:var(--text-mid); }
@@ -5788,23 +5793,38 @@ async function openMembers(){
   const L = MB.list, wk = Date.now() - 7 * 864e5;
   body.innerHTML = `<div data-no-tr><div class="mb-n"><div><b>${L.length}</b>inscrits</div><div><b>${L.filter(m=> new Date(m.joined) > wk).length}</b>en 7 jours</div><div><b>${L.filter(m=> m.google).length}</b>via Google</div></div>
     <input class="form-input" id="mb-q" type="search" placeholder="Chercher un prénom ou un email" aria-label="Chercher un inscrit" autocomplete="off">
-    <div class="us-f" style="margin-top:10px;">${[['new','Récents'],['active','Actifs (7 j)'],['spots','Avec terrain'],['never','Jamais connectés']].map(([k,l])=>`<button type="button" data-mbf="${k}">${l}</button>`).join('')}</div>
+    <div class="us-f" style="margin-top:10px;">${[['new','Récents'],['active','Actifs (7 j)'],['favs','Avec favoris'],['spots','Avec terrain'],['never','Jamais connectés']].map(([k,l])=>`<button type="button" data-mbf="${k}">${l}</button>`).join('')}</div>
     <div id="mb-list"></div>
     <div class="rc-sub" style="margin-top:10px;">${data.full ? 'Emails complets visibles seulement sur ton compte. ' : ''}Données personnelles : ne les partage pas.</div></div>`;
   document.getElementById('mb-q').addEventListener('input', e=>{ MB.q = e.target.value; MB.n = 20; paintMembers(); });
   body.querySelectorAll('[data-mbf]').forEach(b=> b.addEventListener('click', ()=>{ MB.f = b.dataset.mbf; MB.n = 20; paintMembers(); }));
   paintMembers();
 }
+/* Favoris d'un inscrit : trois puis « + n ». Un favori supprimé depuis de la carte est compté sans être nommé. */
+function memberFavsHTML(m){
+  const all = Array.isArray(m.favs) ? m.favs : []; if(!all.length) return '';
+  const known = all.map(id=> clubs.find(c=> c.id === id) || spots.find(s=> s.id === id)).filter(Boolean), lost = all.length - known.length;
+  const show = m.open ? known : known.slice(0, 3), rest = known.length - show.length;
+  return `<div class="mb-f" aria-label="Favoris">${show.map(o=>`<button type="button" data-mb-go="${esc(o.id)}">${o.logo ? `<img src="${esc(o.logo)}" alt="" loading="lazy">` : '<i data-lucide="star" width="14" height="14"></i>'}<span>${esc(o.name)}</span></button>`).join('')}${rest ? `<button type="button" class="more" data-mb-more="${MB.list.indexOf(m)}">+ ${rest}</button>` : ''}</div>${lost && !rest ? `<span>${lost} favori${lost > 1 ? 's' : ''} non chargé${lost > 1 ? 's' : ''} ou retiré${lost > 1 ? 's' : ''} de la carte</span>` : ''}`;
+}
 function paintMembers(){
   const box = document.getElementById('mb-list'); if(!box) return;
   document.querySelectorAll('[data-mbf]').forEach(b=> b.setAttribute('aria-pressed', b.dataset.mbf === MB.f));
   const wk = Date.now() - 7 * 864e5, q = norm(MB.q.trim());
-  const l = MB.list.filter(m=> (MB.f === 'new' || (MB.f === 'active' && m.seen && new Date(m.seen) > wk) || (MB.f === 'spots' && m.spots > 0) || (MB.f === 'never' && !m.seen))
+  const l = MB.list.filter(m=> (MB.f === 'new' || (MB.f === 'active' && m.seen && new Date(m.seen) > wk) || (MB.f === 'favs' && (m.favs || []).length) || (MB.f === 'spots' && m.spots > 0) || (MB.f === 'never' && !m.seen))
     && (!q || norm((m.name || '') + ' ' + (m.email || '')).includes(q)));
   if(MB.f === 'active') l.sort((a,b)=> a.seen < b.seen ? 1 : -1);
   box.innerHTML = l.slice(0, MB.n).map(m=>`<div class="mb-l"><div class="mb-a"${m.avatar && /^https:\/\/[^'"()\s]+$/.test(m.avatar) ? ` style="background-image:url('${esc(m.avatar)}')">` : `>${esc((m.name || m.email || '?').charAt(0).toUpperCase())}`}</div>
     <div style="min-width:0;"><b>${esc(m.name || 'Sans prénom')}</b>${m.admin ? ' <span class="us-st">Admin</span>' : ''}<br><span>${esc(m.email || '')}</span><br>
-    <span>Inscription ${rcAgo(m.joined)} · ${m.seen ? 'activité ' + rcAgo(m.seen) : 'jamais connecté'}${m.spots ? ` · ${m.spots} terrain${m.spots > 1 ? 's' : ''}` : ''}</span></div></div>`).join('') || '<div class="cs-empty">Personne ici.</div>';
+    <span>Inscription ${rcAgo(m.joined)} · ${m.seen ? 'activité ' + rcAgo(m.seen) : 'jamais connecté'}${m.spots ? ` · ${m.spots} terrain${m.spots > 1 ? 's' : ''}` : ''}</span>${memberFavsHTML(m)}</div></div>`).join('') || '<div class="cs-empty">Personne ici.</div>';
+  box.querySelectorAll('[data-mb-more]').forEach(b=> b.addEventListener('click', ()=>{ const m = MB.list[+b.dataset.mbMore]; m.open = true; paintMembers(); }));
+  box.querySelectorAll('[data-mb-go]').forEach(b=> b.addEventListener('click', ()=>{
+    const id = b.dataset.mbGo, c = clubs.find(x=> x.id === id), s = c ? null : spots.find(x=> x.id === id); if(!c && !s) return;
+    closeClubAdmin(); switchView('map');
+    const o = c || s; if(o.latitude != null) map.setView([o.latitude, o.longitude], 15);
+    if(c) openClubFromMap(c); else openSheet(s.id);
+  }));
+  refreshIcons();
   if(l.length > MB.n){
     box.insertAdjacentHTML('beforeend', `<button class="btn-ghost" id="mb-more" style="width:100%;justify-content:center;margin-top:8px;">Voir plus (${l.length - MB.n})</button>`);
     document.getElementById('mb-more').addEventListener('click', ()=>{ MB.n += 20; paintMembers(); });
@@ -8232,7 +8252,7 @@ function openLegal(kind){
       <p><b>Source des données clubs</b> — Annuaire public des clubs de la FFVolley (coordonnées des correspondants publiées par la fédération). VolleySpot n’exploite ces données qu’à des fins de mise en relation avec les clubs.</p>
       <p><b>Droit de rectification et de retrait</b> — Tout club ou correspondant peut demander la correction ou la suppression de ses informations en écrivant à ${mail} (lien également présent sur chaque fiche club). Les demandes sont traitées sous 30 jours.</p>
       <p><b>Sans compte</b> — Tes favoris restent uniquement sur ton appareil. Aucun cookie, aucun traceur publicitaire. La fréquentation est mesurée par de simples compteurs anonymes (nombre de visites et d’actions par jour, par exemple « fiche club ouverte » ou « itinéraire demandé »), sans cookie, sans identifiant et sans adresse IP conservée : aucune donnée ne permet de t’identifier.</p>
-      <p><b>Avec un compte</b> — Nous enregistrons ton adresse e-mail (pour la connexion et pour t’écrire au sujet d’un terrain que tu as proposé, visible seulement par l’administration du site), ton prénom ou pseudo (visible des autres joueurs), et ce que tu publies : check-ins, sessions et inscriptions, messages du chat, terrains proposés et messages échangés avec VolleySpot à leur sujet, demandes de gestion de club et infos de fiche club. Si tu actives les notifications des messages, l’identifiant de notification de ton appareil est relié à ton compte, jusqu’à ce que tu les coupes ou te déconnectes. Si tu te connectes avec Google, Google nous transmet ton adresse e-mail et ton prénom (rien d’autre n’est utilisé). Base légale : l’exécution du service que tu demandes en créant un compte (art. 6.1.b du RGPD). Le service est réservé aux personnes d’au moins 15 ans.</p>
+      <p><b>Avec un compte</b> — Nous enregistrons ton adresse e-mail (pour la connexion et pour t’écrire au sujet d’un terrain que tu as proposé, visible seulement par l’administration du site), ton prénom ou pseudo (visible des autres joueurs), tes clubs et terrains favoris (visibles seulement par toi et l’administration du site), et ce que tu publies : check-ins, sessions et inscriptions, messages du chat, terrains proposés et messages échangés avec VolleySpot à leur sujet, demandes de gestion de club et infos de fiche club. Si tu actives les notifications des messages, l’identifiant de notification de ton appareil est relié à ton compte, jusqu’à ce que tu les coupes ou te déconnectes. Si tu te connectes avec Google, Google nous transmet ton adresse e-mail et ton prénom (rien d’autre n’est utilisé). Base légale : l’exécution du service que tu demandes en créant un compte (art. 6.1.b du RGPD). Le service est réservé aux personnes d’au moins 15 ans.</p>
       <p><b>Destinataires et sous-traitants</b> — Supabase, Inc. : comptes et contenus, serveurs situés dans l’Union européenne (Francfort). Resend : envoi des e-mails de connexion et des messages au sujet de tes terrains, région Union européenne. GitHub, Inc. : hébergement du site. Ces prestataires étant des sociétés américaines, un accès depuis les États-Unis ne peut être exclu ; il est encadré par les clauses contractuelles types de la Commission européenne et, le cas échéant, le Data Privacy Framework UE–États-Unis. Aucune donnée n’est vendue ni utilisée à des fins publicitaires.</p>
       <p><b>Durée de conservation</b> — Les check-ins sont effacés automatiquement après 30 jours, les sessions 30 jours après leur date, les messages du chat après 90 jours. Le reste (profil, terrains proposés et messages à leur sujet, fiches club) est conservé tant que ton compte existe, puis effacé immédiatement à sa suppression.</p>
       <p><b>Tes droits</b> — Accès, rectification, effacement, portabilité, limitation, opposition : bouton « Supprimer mon compte » dans Profil, ou écris à ${mail}. Réponse sous un mois. Tu peux aussi adresser une réclamation à la CNIL (cnil.fr).</p>
