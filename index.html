@@ -7331,8 +7331,14 @@ async function fillClubWeekend(club){
   const limIso = lim.getFullYear() + '-' + String(lim.getMonth() + 1).padStart(2, '0') + '-' + String(lim.getDate()).padStart(2, '0');
   /* Ordre d'affichage : niveau le plus élevé d'abord (Pro, Élite, N2, N3, Prénat, Régionale, Départementale),
      puis les jeunes des plus âgés aux plus jeunes ; à niveau égal, par date. */
-  const week = items.filter(x=> x.nm.m[1] <= limIso).sort((a, b)=> entryLevel(a.e) - entryLevel(b.e) || (a.nm.m[1] + a.nm.m[2]).localeCompare(b.nm.m[1] + b.nm.m[2]));
-  const show = week.length ? week : items.slice(0, 1);
+  const byLevel = (a, b)=> entryLevel(a.e) - entryLevel(b.e) || (a.nm.m[1] + a.nm.m[2]).localeCompare(b.nm.m[1] + b.nm.m[2]);
+  /* Fenêtre : 7 jours, prolongée jusqu'au dimanche de la semaine du premier match. Sans cela, à la reprise,
+     un match de jeunes à 14 h (ou un match en semaine) masquait l'Élite du samedi soir. */
+  const sun = new Date(items[0].nm.m[1] + 'T12:00:00'); sun.setDate(sun.getDate() + (7 - sun.getDay()) % 7);
+  const sunIso = sun.getFullYear() + '-' + String(sun.getMonth() + 1).padStart(2, '0') + '-' + String(sun.getDate()).padStart(2, '0');
+  const endIso = sunIso > limIso ? sunIso : limIso;
+  const show = items.filter(x=> x.nm.m[1] <= endIso).sort(byLevel);
+  const soon = show.every(x=> x.nm.m[1] <= limIso);
   const bg = await clubAccentColor(club);
   const card = (x, i)=>{
     const m = x.nm.m;
@@ -7343,7 +7349,7 @@ async function fillClubWeekend(club){
       <div class="cwm-vs">${t(m[3])}<span class="cwm-x">VS</span>${t(m[4], true)}</div>
     </div>`;
   };
-  box.innerHTML = `<div class="cs-h">${week.length ? `Ce week-end · ${week.length} match${week.length > 1 ? 's' : ''}` : 'Pas de match ce week-end · prochain match'}</div>
+  box.innerHTML = `<div class="cs-h">${soon ? 'Ce week-end' : 'Prochains matchs'} · ${show.length} match${show.length > 1 ? 's' : ''}</div>
     ${show.map(card).join('')}
     <button class="cs-link cs-more" type="button">Voir tous les matchs <i data-lucide="chevron-right" width="14" height="14"></i></button>`;
   box.querySelectorAll('.cwm-card').forEach(el=> el.addEventListener('click', ()=>{ const x = show[+el.dataset.i]; openStanding(club, [x.e], entryTitle(x.e)); }));
