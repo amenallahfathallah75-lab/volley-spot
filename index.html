@@ -6675,7 +6675,9 @@ const POULE_CAL = {};
 function loadPouleCal(e){
   const k = e.codent + '/' + (e.poule || e.code);
   if(!POULE_CAL[k]) POULE_CAL[k] = fetch(`${SUPABASE_URL}/functions/v1/next-match?codent=${encodeURIComponent(e.codent)}&poule=${encodeURIComponent(e.poule || e.code)}`)
-    .then(r=> r.ok ? r.json() : { matches:[] }).then(j=> j.matches || []).catch(()=>{ delete POULE_CAL[k]; return []; });
+    .then(r=> r.ok ? r.json() : { matches:[] })
+    /* « xxxxx » = équipe exemptée ce jour-là (poule impaire) : ce n'est pas un match. */
+    .then(j=> (j.matches || []).filter(m=> !/^x{3,}$/i.test(m[3]) && !/^x{3,}$/i.test(m[4]))).catch(()=>{ delete POULE_CAL[k]; return []; });
   return POULE_CAL[k];
 }
 const GYM_STOP = new Set(['gymnase','gymnas','gymn','gymnasium','gym','salle','salles','complexe','sportif','sportive','sport','sports','centre','halle','palais','omnisports','omnisport','cosec','espace','stade','des','de','du','la','le','les','et','d','l','municipal','municipale','multisports']);
